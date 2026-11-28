@@ -5,77 +5,88 @@ const cors = require('cors');
 
 const app = express();
 app.use(cors());
-
 const server = http.createServer(app);
-const io = new Server(server, {
-  cors: {
-    origin: '*',
-    methods: ['GET', 'POST']
-  }
-});
+const io = new Server(server, { cors: { origin: '*' } });
 
-// ===== КОНФИГ =====
+// ===== КОНСТАНТЫ ИЗ ОРИГИНАЛА AGAR.SU =====
 const CFG = {
   WORLD: 10000,
-  FOOD_COUNT: 3000,
-  FOOD_MASS: 6,
-  VIRUS_COUNT: 70,
+  FOOD_MASS: 1,
+  FOOD_COUNT: 2000,
+  VIRUS_COUNT: 50,
   VIRUS_MASS: 100,
   VIRUS_EXPLODE_PIECES: 16,
   BOTS: 30,
-  BASE_SPEED: 3.25,
-  MASS_EXP: 0.44,
+  BASE_SPEED: 2.2,
+  SPEED_EXP: 0.435,
+  RADIUS_K: 10,          // size = sqrt(mass * 100) = 10 * sqrt(mass)
   MAX_CELLS: 16,
-  MIN_CELL_MASS: 10,
-  MERGE_COOLDOWN: 60,
+  MIN_SPLIT_MASS: 20,
+  MERGE_COOLDOWN: 15,    // секунд (в оригинале ~15-30)
+  SPLIT_IMPULSE: 32,
+  FRICTION: 0.88,
   EJECT_MASS: 15,
-  EAT_DIFFERENCE: 100,
-  RADIUS_CONSTANT: 4.3
+  EJECT_SIZE: 35,
+  EAT_RATIO: 1.15,       // нужно быть больше в 1.15 раза
+  RESPAWN_FOOD: 30000,
+  RESPAWN_VIRUS: 120000,
+  TICK_MS: 1000 / 30     // 30 тиков в секунду
 };
 
-const getR = m => Math.sqrt(m) * CFG.RADIUS_CONSTANT;
+const getR = m => Math.sqrt(m * 100);  // оригинальная формула
 const rnd = (a, b) => a + Math.random() * (b - a);
-const speedFor = m => Math.max(0.8, CFG.BASE_SPEED * Math.pow(20 / m, CFG.MASS_EXP));
+const speedFor = m => Math.max(0.8, CFG.BASE_SPEED * Math.pow(20 / m, CFG.SPEED_EXP));
 
-// ===== ИГРОКИ =====
-const players = new Map(); // id -> { nick, color, skin, cells: [] }
+// ===== СОСТОЯНИЕ МИРА =====
+const players = new Map();   // id -> { nick, color, skin, cells: [] }
+const foods = [];
+const viruses = [];
+const bots = [];
+const pellets = [];          // выброшенная масса
 let onlineCount = 0;
 let maxOnline = 0;
 
 // ===== ЕДА =====
-const foods = [];
-const spawnFood = () => ({
-  x: rnd(0, CFG.WORLD),
-  y: rnd(0, CFG.WORLD),
-  r: 17,
-  mass: CFG.FOOD_MASS,
-  color: ['#ff3333','#ff9900','#ffe14a','#33dd44','#22c8ff','#4477ff','#e040fb','#ff4d88'][Math.floor(Math.random() * 8)]
-});
+const FOOD_COLORS = ['#ff3333','#ff9900','#ffe14a','#33dd44','#22c8ff','#4477ff','#e040fb','#ff4d88'];
+function spawnFood() {
+  return {
+    x: rnd(0, CFG.WORLD),
+    y: rnd(0, CFG.WORLD),
+    mass: 1 + Math.floor(Math.random() * 4),  // 1-4 как в оригинале
+    r: Math.ceil(Math.sqrt(100 * (1 + Math.floor(Math.random() * 4)))),
+    color: FOOD_COLORS[Math.floor(Math.random() * FOOD_COLORS.length)]
+  };
+}
 for (let i = 0; i < CFG.FOOD_COUNT; i++) foods.push(spawnFood());
 
 // ===== ВИРУСЫ =====
-const viruses = [];
-const spawnVirus = () => ({
-  x: rnd(0, CFG.WORLD),
-  y: rnd(0, CFG.WORLD),
-  r: 35 + Math.random() * 20,
-  mass: CFG.VIRUS_MASS,
-  spikes: 16
-});
+function spawnVirus() {
+  return {
+    x: rnd(0, CFG.WORLD),
+    y: rnd(0, CFG.WORLD),
+    r: 35 + Math.random() * 20,
+    mass: CFG.VIRUS_MASS,
+    spikes: 16
+  };
+}
 for (let i = 0; i < CFG.VIRUS_COUNT; i++) viruses.push(spawnVirus());
 
 // ===== БОТЫ =====
-const bots = [];
-const spawnBot = () => ({
-  x: rnd(0, CFG.WORLD),
-  y: rnd(0, CFG.WORLD),
-  mass: rnd(15, 300),
-  nick: 'bot' + Math.floor(Math.random() * 999),
-  color: ['#ff4757','#ffa502','#2ed573','#1e90ff','#a55eea','#ff6b81'][Math.floor(Math.random() * 6)],
-  r: 0,
-  tx: 0,
-  ty: 0
-});
+const BOT_NAMES = ['bot_alpha','bot_beta','bot_gamma','bot_delta','bot_epsilon','bot_zeta','bot_eta','bot_theta'];
+const BOT_COLORS = ['#ff4757','#ffa502','#2ed573','#1e90ff','#a55eea','#ff6b81','#7bed9f','#70a1ff'];
+function spawnBot() {
+  return {
+    x: rnd(0, CFG.WORLD),
+    y: rnd(0, CFG.WORLD),
+    mass: rnd(15, 200),
+    nick: BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)] + Math.floor(Math.random() * 999),
+    color: BOT_COLORS[Math.floor(Math.random() * BOT_COLORS.length)],
+    r: 0,
+    tx: 0, ty: 0,
+    vx: 0, vy: 0,
+    isBot: true
+  };
+}
 for (let i = 0; i < CFG.BOTS; i++) bots.push(spawnBot());
 
 // ===== ПОДКЛЮЧЕНИЕ ИГРОКА =====
@@ -83,8 +94,8 @@ io.on('connection', (socket) => {
   console.log('[+] подключился:', socket.id);
   onlineCount++;
   if (onlineCount > maxOnline) maxOnline = onlineCount;
+  io.emit('online', { count: onlineCount, max: maxOnline });
 
-  // Игрок заходит в игру
   socket.on('join', (data) => {
     players.set(socket.id, {
       id: socket.id,
@@ -92,27 +103,26 @@ io.on('connection', (socket) => {
       color: data.color || '#ff4757',
       skin: data.skin || null,
       cells: [{
-        x: rnd(0, CFG.WORLD),
-        y: rnd(0, CFG.WORLD),
+        x: rnd(1000, CFG.WORLD - 1000),
+        y: rnd(1000, CFG.WORLD - 1000),
         mass: 20,
-        vx: 0,
-        vy: 0,
+        vx: 0, vy: 0,
         mergeCooldown: 0,
-        r: getR(20)
+        r: getR(20),
+        tx: 0, ty: 0
       }]
     });
     socket.emit('welcome', { id: socket.id, maxOnline });
-    io.emit('online', { count: onlineCount, max: maxOnline });
+    console.log(`[+] ${data.nick} зашёл в игру`);
   });
 
-  // Движение мыши
+  // Движение мыши (мировые координаты)
   socket.on('input', (tx, ty) => {
     const p = players.get(socket.id);
-    if (p) {
-      for (const cell of p.cells) {
-        cell.tx = tx;
-        cell.ty = ty;
-      }
+    if (!p) return;
+    for (const cell of p.cells) {
+      cell.tx = tx;
+      cell.ty = ty;
     }
   });
 
@@ -123,26 +133,25 @@ io.on('connection', (socket) => {
     const newCells = [];
     for (const cell of p.cells) {
       if (p.cells.length + newCells.length >= CFG.MAX_CELLS) break;
-      if (cell.mass < CFG.MIN_CELL_MASS * 2) continue;
+      if (cell.mass < CFG.MIN_SPLIT_MASS * 2) continue;
       const half = cell.mass / 2;
       cell.mass = half;
-      const dx = (cell.tx || cell.x) - cell.x;
-      const dy = (cell.ty || cell.y) - cell.y;
+      const dx = cell.tx - cell.x;
+      const dy = cell.ty - cell.y;
       const d = Math.hypot(dx, dy) || 1;
       const offset = getR(half) + 2;
       const newCell = {
         x: cell.x + (dx / d) * offset,
         y: cell.y + (dy / d) * offset,
         mass: half,
-        vx: (dx / d) * 32,
-        vy: (dy / d) * 32,
+        vx: (dx / d) * CFG.SPLIT_IMPULSE,
+        vy: (dy / d) * CFG.SPLIT_IMPULSE,
         mergeCooldown: CFG.MERGE_COOLDOWN,
         r: getR(half),
-        tx: cell.tx,
-        ty: cell.ty
+        tx: cell.tx, ty: cell.ty
       };
-      cell.vx = -(dx / d) * 16;
-      cell.vy = -(dy / d) * 16;
+      cell.vx = -(dx / d) * (CFG.SPLIT_IMPULSE * 0.5);
+      cell.vy = -(dy / d) * (CFG.SPLIT_IMPULSE * 0.5);
       cell.mergeCooldown = CFG.MERGE_COOLDOWN;
       newCells.push(newCell);
     }
@@ -156,21 +165,21 @@ io.on('connection', (socket) => {
     for (const cell of p.cells) {
       if (cell.mass < 100) continue;
       cell.mass -= CFG.EJECT_MASS;
-      const dx = (cell.tx || cell.x) - cell.x;
-      const dy = (cell.ty || cell.y) - cell.y;
+      const dx = cell.tx - cell.x;
+      const dy = cell.ty - cell.y;
       const d = Math.hypot(dx, dy) || 1;
-      socket.emit('pellet', {
+      pellets.push({
         x: cell.x + (dx / d) * getR(cell.mass),
         y: cell.y + (dy / d) * getR(cell.mass),
+        mass: CFG.EJECT_MASS,
+        r: CFG.EJECT_SIZE,
         vx: (dx / d) * 25,
         vy: (dy / d) * 25,
-        mass: CFG.EJECT_MASS,
         color: p.color
       });
     }
   });
 
-  // Отключение
   socket.on('disconnect', () => {
     players.delete(socket.id);
     onlineCount--;
@@ -179,39 +188,49 @@ io.on('connection', (socket) => {
   });
 });
 
-// ===== ИГРОВОЙ ЦИКЛ (30 раз в секунду) =====
-setInterval(() => {
-  // Движение игроков
+// ===== ИГРОВОЙ ЦИКЛ =====
+function gameTick() {
+  // --- Движение игроков ---
   for (const p of players.values()) {
     for (const cell of p.cells) {
-      if (cell.tx !== undefined) {
-        const dx = cell.tx - cell.x;
-        const dy = cell.ty - cell.y;
-        const d = Math.hypot(dx, dy);
-        if (d > 2) {
-          const sp = speedFor(cell.mass);
-          cell.vx += (dx / d) * sp * 0.15;
-          cell.vy += (dy / d) * sp * 0.15;
-        }
+      const dx = cell.tx - cell.x;
+      const dy = cell.ty - cell.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 2) {
+        const sp = speedFor(cell.mass);
+        cell.vx += (dx / d) * sp * 0.15;
+        cell.vy += (dy / d) * sp * 0.15;
       }
-      cell.vx *= 0.88;
-      cell.vy *= 0.88;
+      cell.vx *= CFG.FRICTION;
+      cell.vy *= CFG.FRICTION;
       cell.x += cell.vx;
       cell.y += cell.vy;
       cell.x = Math.max(0, Math.min(CFG.WORLD, cell.x));
       cell.y = Math.max(0, Math.min(CFG.WORLD, cell.y));
       cell.r = getR(cell.mass);
-      if (cell.mergeCooldown > 0) cell.mergeCooldown -= 1 / 30;
+      if (cell.mergeCooldown > 0) cell.mergeCooldown -= CFG.TICK_MS / 1000;
     }
 
-    // Слияние клеток
+    // Слияние клеток игрока
     for (let i = 0; i < p.cells.length; i++) {
       for (let j = i + 1; j < p.cells.length; j++) {
         const a = p.cells[i], b = p.cells[j];
-        if (a.mergeCooldown > 0 || b.mergeCooldown > 0) continue;
+        if (a.mergeCooldown > 0 || b.mergeCooldown > 0) {
+          // Отталкивание
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const minDist = a.r + b.r + 1;
+          if (d < minDist) {
+            const force = (minDist - d) * 0.5;
+            a.vx -= (dx / d) * force;
+            a.vy -= (dy / d) * force;
+            b.vx += (dx / d) * force;
+            b.vy += (dy / d) * force;
+          }
+          continue;
+        }
         const d = Math.hypot(b.x - a.x, b.y - a.y);
-        const minDist = a.r + b.r;
-        if (d < minDist * 0.8) {
+        if (d < (a.r + b.r) * 0.8) {
           a.mass += b.mass;
           p.cells.splice(j, 1);
           j--;
@@ -220,28 +239,68 @@ setInterval(() => {
     }
   }
 
-  // Движение ботов
+  // --- ИИ ботов ---
   for (const b of bots) {
     b.r = getR(b.mass);
-    if (!b.tx || Math.hypot(b.tx - b.x, b.ty - b.y) < 20 || Math.random() < 0.02) {
-      const f = foods[Math.floor(Math.random() * foods.length)];
-      if (f) { b.tx = f.x; b.ty = f.y; }
+    // Ищем цель: еда или меньший игрок
+    let targetX = b.tx, targetY = b.ty;
+    let flee = false;
+
+    // Убегаем от больших
+    for (const p of players.values()) {
+      for (const cell of p.cells) {
+        const d = Math.hypot(cell.x - b.x, cell.y - b.y);
+        if (d < 400 && cell.mass > b.mass * 1.2) {
+          targetX = b.x - (cell.x - b.x) * 2;
+          targetY = b.y - (cell.y - b.y) * 2;
+          flee = true;
+          break;
+        }
+      }
+      if (flee) break;
     }
-    const dx = b.tx - b.x, dy = b.ty - b.y;
+
+    // Преследуем меньших
+    if (!flee) {
+      for (const p of players.values()) {
+        for (const cell of p.cells) {
+          const d = Math.hypot(cell.x - b.x, cell.y - b.y);
+          if (d < 300 && b.mass > cell.mass * 1.2) {
+            targetX = cell.x;
+            targetY = cell.y;
+            break;
+          }
+        }
+      }
+    }
+
+    // Ищем еду
+    if (!flee && (!targetX || Math.hypot(targetX - b.x, targetY - b.y) < 30 || Math.random() < 0.03)) {
+      let bestFood = null, bestDist = Infinity;
+      for (const f of foods) {
+        const d = Math.hypot(f.x - b.x, f.y - b.y);
+        if (d < bestDist && d < 500) { bestDist = d; bestFood = f; }
+      }
+      if (bestFood) { targetX = bestFood.x; targetY = bestFood.y; }
+    }
+
+    const dx = targetX - b.x, dy = targetY - b.y;
     const d = Math.hypot(dx, dy) || 1;
     const sp = speedFor(b.mass);
-    b.x += (dx / d) * sp;
-    b.y += (dy / d) * sp;
+    b.vx = (dx / d) * sp;
+    b.vy = (dy / d) * sp;
+    b.x += b.vx;
+    b.y += b.vy;
     b.x = Math.max(0, Math.min(CFG.WORLD, b.x));
     b.y = Math.max(0, Math.min(CFG.WORLD, b.y));
+    b.tx = targetX;
+    b.ty = targetY;
   }
 
-  // Поедание еды
+  // --- Поедание еды ---
   const allCells = [];
   for (const p of players.values()) {
-    for (const cell of p.cells) {
-      allCells.push({ cell, owner: p });
-    }
+    for (const cell of p.cells) allCells.push({ cell, owner: p });
   }
   for (const b of bots) allCells.push({ cell: b, owner: null });
 
@@ -255,14 +314,75 @@ setInterval(() => {
     }
   }
 
-  // Поедание игроков/ботов
+  // --- Поедание порошков ---
+  for (const { cell } of allCells) {
+    for (let i = pellets.length - 1; i >= 0; i--) {
+      const p = pellets[i];
+      if (Math.abs(p.x - cell.x) < cell.r && Math.abs(p.y - cell.y) < cell.r) {
+        cell.mass += p.mass;
+        pellets.splice(i, 1);
+      }
+    }
+  }
+
+  // --- Движение порошков ---
+  for (let i = pellets.length - 1; i >= 0; i--) {
+    const p = pellets[i];
+    p.x += p.vx; p.y += p.vy;
+    p.vx *= 0.9; p.vy *= 0.9;
+    p.x = Math.max(0, Math.min(CFG.WORLD, p.x));
+    p.y = Math.max(0, Math.min(CFG.WORLD, p.y));
+  }
+
+  // --- Столкновение с вирусами ---
+  for (const { cell, owner } of allCells) {
+    for (let i = viruses.length - 1; i >= 0; i--) {
+      const v = viruses[i];
+      const d = Math.hypot(cell.x - v.x, cell.y - v.y);
+      if (d < cell.r) {
+        if (cell.mass >= v.mass + 10) {
+          cell.mass += v.mass;
+          viruses.splice(i, 1);
+        } else {
+          // Взрыв: 50% массы в основную часть, 50% делится на осколки
+          const maxPieces = Math.min(CFG.VIRUS_EXPLODE_PIECES, CFG.MAX_CELLS - (owner ? owner.cells.length : 0) + 1);
+          if (maxPieces > 1) {
+            const mainMass = cell.mass * 0.5;
+            const smallMass = (cell.mass - mainMass) / (maxPieces - 1);
+            cell.mass = mainMass;
+            cell.mergeCooldown = CFG.MERGE_COOLDOWN;
+            for (let k = 1; k < maxPieces; k++) {
+              const angle = Math.random() * Math.PI * 2;
+              const offset = getR(smallMass) + 2;
+              const newCell = {
+                x: cell.x + Math.cos(angle) * offset,
+                y: cell.y + Math.sin(angle) * offset,
+                mass: smallMass,
+                vx: Math.cos(angle) * CFG.SPLIT_IMPULSE,
+                vy: Math.sin(angle) * CFG.SPLIT_IMPULSE,
+                mergeCooldown: CFG.MERGE_COOLDOWN,
+                r: getR(smallMass),
+                tx: cell.tx || cell.x,
+                ty: cell.ty || cell.y
+              };
+              if (owner) owner.cells.push(newCell);
+            }
+          }
+          viruses.splice(i, 1);
+        }
+        break;
+      }
+    }
+  }
+
+  // --- Поглощение игроков/ботов ---
   for (let i = 0; i < allCells.length; i++) {
     for (let j = 0; j < allCells.length; j++) {
       if (i === j) continue;
       const a = allCells[i].cell, b = allCells[j].cell;
       const aOwner = allCells[i].owner, bOwner = allCells[j].owner;
-      if (aOwner === bOwner) continue; // свои не едят своих
-      if (a.r > b.r * 1.15 && Math.hypot(a.x - b.x, a.y - b.y) < a.r) {
+      if (aOwner === bOwner) continue;  // свои не едят своих
+      if (a.r > b.r * CFG.EAT_RATIO && Math.hypot(a.x - b.x, a.y - b.y) < a.r) {
         a.mass += b.mass;
         if (bOwner) {
           const idx = bOwner.cells.indexOf(b);
@@ -275,7 +395,11 @@ setInterval(() => {
     }
   }
 
-  // Отправка состояния всем
+  // --- Респавн еды и вирусов ---
+  while (foods.length < CFG.FOOD_COUNT) foods.push(spawnFood());
+  while (viruses.length < CFG.VIRUS_COUNT) viruses.push(spawnVirus());
+
+  // --- Отправка состояния всем ---
   const state = [];
   for (const p of players.values()) {
     for (const cell of p.cells) {
@@ -286,34 +410,41 @@ setInterval(() => {
         skin: p.skin,
         x: cell.x,
         y: cell.y,
-        mass: cell.mass,
-        r: cell.r
+        mass: Math.round(cell.mass),
+        r: cell.r,
+        isPlayer: true
       });
     }
   }
   for (const b of bots) {
     state.push({
-      id: 'bot',
+      id: 'bot_' + bots.indexOf(b),
       nick: b.nick,
       color: b.color,
       skin: null,
       x: b.x,
       y: b.y,
-      mass: b.mass,
-      r: b.r
+      mass: Math.round(b.mass),
+      r: b.r,
+      isPlayer: false
     });
   }
 
   io.emit('state', {
     players: state,
-    foods: foods.slice(0, 500), // отправляем только видимую еду
-    viruses: viruses,
+    foods: foods.map(f => ({ x: f.x, y: f.y, r: f.r, color: f.color })),
+    viruses: viruses.map(v => ({ x: v.x, y: v.y, r: v.r })),
+    pellets: pellets.map(p => ({ x: p.x, y: p.y, r: p.r, color: p.color })),
     online: onlineCount
   });
-}, 1000 / 30);
+}
+
+setInterval(gameTick, CFG.TICK_MS);
 
 // ===== ЗАПУСК =====
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`🚀 Сервер запущен на порту ${PORT}`);
+  console.log(`🚀 Agario server running on port ${PORT}`);
+  console.log(`📊 World size: ${CFG.WORLD}x${CFG.WORLD}`);
+  console.log(`🎮 Bots: ${CFG.BOTS}, Food: ${CFG.FOOD_COUNT}, Viruses: ${CFG.VIRUS_COUNT}`);
 });
