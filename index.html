@@ -65,7 +65,7 @@
     </div>
     <div id="statsCard">
       <h2>Статистика</h2>
-      <p style="margin-top: 10px; color: #8fa1c0;">Здесь будет таблица рекордов</p>
+      <p style="margin-top: 10px; color: #8fa1c0;">Рекорды сохраняются локально</p>
     </div>
   </div>
 </div>
@@ -80,17 +80,16 @@
 
 <button id="pauseBtn">Pause ⏸</button>
 
-<!-- Подключаем Socket.io -->
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 <script>
 // ===== НАСТРОЙКИ =====
-const SERVER_URL = 'https://agario-server.onrender.com'; // ⬅️ ЗАМЕНИ НА СВОЙ URL С RENDER
+const SERVER_URL = 'https://agario-server.onrender.com';  // ⬅️ ЗАМЕНИ НА СВОЙ URL
 const CFG = {
   WORLD: 10000,
   MAX_CELLS: 16,
-  MIN_CELL_MASS: 10,
-  MERGE_COOLDOWN: 60,
-  RADIUS_CONSTANT: 4.3
+  MIN_CELL_MASS: 20,
+  MERGE_COOLDOWN: 15,
+  RADIUS_K: 10
 };
 
 const canvas = document.getElementById('game');
@@ -109,14 +108,12 @@ const player = { nick: 'nick', color: rndColor(), cells: [] };
 const cam = { x: CFG.WORLD / 2, y: CFG.WORLD / 2, zoom: 1 };
 let running = false, paused = false, myId = null;
 
-const getR = m => Math.sqrt(m) * CFG.RADIUS_CONSTANT;
+const getR = m => Math.sqrt(m * 100);
 
 // ===== ПОДКЛЮЧЕНИЕ К СЕРВЕРУ =====
 const socket = io(SERVER_URL);
 
-socket.on('connect', () => {
-  console.log('Подключено к серверу');
-});
+socket.on('connect', () => console.log('Подключено к серверу'));
 
 socket.on('welcome', (data) => {
   myId = data.id;
@@ -130,11 +127,6 @@ socket.on('online', (data) => {
 
 socket.on('state', (state) => {
   if (!running) return;
-  
-  // Обновляем клетки игрока
-  player.cells = state.players.filter(p => p.id === myId);
-  
-  // Рендер
   render(state);
 });
 
@@ -149,9 +141,7 @@ document.getElementById('colorDot').onclick = e => {
 function start(spectate) {
   player.nick = document.getElementById('nick').value || 'nick';
   player.color = rndColor();
-  
   socket.emit('join', { nick: player.nick, color: player.color });
-  
   document.body.classList.add('playing');
   running = true;
   paused = false;
@@ -187,9 +177,10 @@ function render(state) {
   ctx.fillRect(0, 0, W, H);
   
   // Камера
-  if (player.cells.length > 0) {
+  const myCells = state.players.filter(p => p.id === myId);
+  if (myCells.length > 0) {
     let cx = 0, cy = 0, totalMass = 0;
-    for (const cell of player.cells) {
+    for (const cell of myCells) {
       cx += cell.x * cell.mass;
       cy += cell.y * cell.mass;
       totalMass += cell.mass;
@@ -198,7 +189,6 @@ function render(state) {
     cy /= totalMass;
     cam.x += (cx - cam.x) * 0.12;
     cam.y += (cy - cam.y) * 0.12;
-    
     const targetZoom = Math.max(0.3, Math.min(1.6, Math.pow(30 / getR(totalMass), 0.55)));
     cam.zoom += (targetZoom - cam.zoom) * 0.08;
   }
@@ -213,12 +203,10 @@ function render(state) {
   ctx.lineWidth = 1 / cam.zoom;
   ctx.beginPath();
   for (let x = 0; x <= CFG.WORLD; x += 100) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, CFG.WORLD);
+    ctx.moveTo(x, 0); ctx.lineTo(x, CFG.WORLD);
   }
   for (let y = 0; y <= CFG.WORLD; y += 100) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(CFG.WORLD, y);
+    ctx.moveTo(0, y); ctx.lineTo(CFG.WORLD, y);
   }
   ctx.stroke();
   
@@ -243,7 +231,15 @@ function render(state) {
     ctx.fill();
   }
   
-  // Клетки
+  // Порошки
+  for (const p of state.pellets) {
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, 7);
+    ctx.fill();
+  }
+  
+  // Клетки (сортировка по массе)
   const sorted = [...state.players].sort((a, b) => a.mass - b.mass);
   for (const c of sorted) {
     ctx.fillStyle = c.color;
@@ -256,17 +252,21 @@ function render(state) {
     ctx.font = `bold ${Math.max(12, c.r / 2.5)}px Arial`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 3 / cam.zoom;
+    ctx.strokeText(c.nick, c.x, c.y);
     ctx.fillText(c.nick, c.x, c.y);
     
     // Масса
     ctx.font = `${Math.max(8, c.r / 4)}px Arial`;
-    ctx.fillText(Math.round(c.mass), c.x, c.y + c.r / 2.5);
+    ctx.strokeText(c.mass, c.x, c.y + c.r / 2.5);
+    ctx.fillText(c.mass, c.x, c.y + c.r / 2.5);
   }
   
   ctx.restore();
   
   // HUD
-  const totalMass = player.cells.reduce((s, c) => s + c.mass, 0);
+  const totalMass = myCells.reduce((s, c) => s + c.mass, 0);
   document.getElementById('mass').textContent = Math.round(totalMass);
   
   // Топ
@@ -285,7 +285,7 @@ function render(state) {
     <div class="top-item ${p.id === myId ? 'me' : ''}">
       <span class="num">${i + 1}.</span>
       <span class="name">${p.nick}</span>
-      <span style="color: #8fa1c0; font-size: 12px;">${Math.round(p.mass)}</span>
+      <span style="color: #8fa1c0; font-size: 12px;">${p.mass}</span>
     </div>
   `).join('');
 }
