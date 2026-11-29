@@ -111,16 +111,54 @@ let running = false, paused = false, myId = null;
 const getR = m => Math.sqrt(m * 100);
 
 // ===== ПОДКЛЮЧЕНИЕ К СЕРВЕРУ =====
-const socket = io(SERVER_URL);
+const socket = io(SERVER_URL, {
+  transports: ['websocket', 'polling'],  // ← явно указываем транспорты
+  reconnection: true,
+  reconnectionAttempts: Infinity,
+  reconnectionDelay: 1000,
+  reconnectionDelayMax: 5000,
+  timeout: 20000,
+  forceNew: true
+});
 
-socket.on('connect', () => console.log('Подключено к серверу'));
+const statusEl = document.getElementById('connectionStatus');
+
+socket.on('connect', () => {
+  console.log('✅ Подключено к серверу, ID:', socket.id);
+  statusEl.textContent = '✅ Связь есть';
+  statusEl.style.background = '#27ae60';
+  statusEl.style.display = 'block';
+  setTimeout(() => statusEl.style.display = 'none', 3000);
+});
+
+socket.on('connect_error', (err) => {
+  console.log('❌ Ошибка соединения:', err.message);
+  statusEl.textContent = '⚠️ Сервер спит — ждём пробуждения...';
+  statusEl.style.background = '#f39c12';
+  statusEl.style.display = 'block';
+});
+
+socket.on('disconnect', (reason) => {
+  console.log('⚠️ Отключено:', reason);
+  statusEl.textContent = '🔌 Переподключение...';
+  statusEl.style.display = 'block';
+});
+
+socket.on('reconnect', (attempt) => {
+  console.log('🔄 Переподключено после', attempt, 'попыток');
+  statusEl.textContent = '✅ Связь восстановлена';
+  statusEl.style.background = '#27ae60';
+  setTimeout(() => statusEl.style.display = 'none', 3000);
+});
 
 socket.on('welcome', (data) => {
   myId = data.id;
+  console.log('🎮 Мой ID:', myId);
   document.getElementById('maxOnline').textContent = data.maxOnline;
 });
 
 socket.on('online', (data) => {
+  console.log('📊 Онлайн:', data.count);
   document.getElementById('curOnline').textContent = data.count;
   document.getElementById('onlineCount').textContent = data.count;
 });
