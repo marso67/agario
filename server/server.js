@@ -14,7 +14,9 @@ const io = new Server(server, { cors: { origin: '*' } });
 // ===== КОНСТАНТЫ ИЗ ОРИГИНАЛА AGAR.SU =====
 const CFG = {
   WORLD: 10000,
-  FOOD_MASS: 1,
+  WORLD_HALF: 5000,  // карта от -5000 до 5000
+  FOOD_MASS_MIN: 1,
+  FOOD_MASS_MAX: 4,
   FOOD_COUNT: 2000,
   VIRUS_COUNT: 50,
   VIRUS_MASS: 100,
@@ -22,65 +24,99 @@ const CFG = {
   BOTS: 30,
   BASE_SPEED: 2.2,
   SPEED_EXP: 0.435,
-  RADIUS_K: 10,          // size = sqrt(mass * 100) = 10 * sqrt(mass)
+  RADIUS_K: 10,
   MAX_CELLS: 16,
   MIN_SPLIT_MASS: 20,
-  MERGE_COOLDOWN: 15,    // секунд (в оригинале ~15-30)
+  MERGE_COOLDOWN: 15,
   SPLIT_IMPULSE: 32,
   FRICTION: 0.88,
   EJECT_MASS: 15,
   EJECT_SIZE: 35,
-  EAT_RATIO: 1.15,       // нужно быть больше в 1.15 раза
+  EAT_RATIO: 1.15,
   RESPAWN_FOOD: 30000,
   RESPAWN_VIRUS: 120000,
-  TICK_MS: 1000 / 30     // 30 тиков в секунду
+  TICK_MS: 1000 / 30,
+  CAMERA_POS_SMOOTH: 29/30,  // 0.966
+  CAMERA_ZOOM_SMOOTH: 9/10,  // 0.9
+  CAMERA_AUTO_K: 64,
+  CAMERA_AUTO_EXP: 0.4
 };
 
-const getR = m => Math.sqrt(m * 100);  // оригинальная формула
+// ===== ФОРМУЛЫ =====
+const getR = m => Math.sqrt(m * 100);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const speedFor = m => Math.max(0.8, CFG.BASE_SPEED * Math.pow(20 / m, CFG.SPEED_EXP));
 
+// Детерминированная позиция еды (как в оригинале)
+function foodPosition(id) {
+  const w = CFG.WORLD;
+  const h = CFG.WORLD;
+  const x = (id % 1000) / 1000 * w;
+  const y = ((id * id) % 1000) / 1000 * h;
+  return { x, y };
+}
+
+// Цвет вируса по размеру (как в оригинале)
+function virusColor(size) {
+  const s = size | 0;
+  if (s >= 131) return "#ff3200";
+  if (s >= 126) return "#ff6400";
+  if (s >= 121) return "#ff9600";
+  if (s >= 116) return "#ffc800";
+  if (s >= 111) return "#fbff00";
+  if (s >= 105) return "#80ff00";
+  return "#00ff00";
+}
+
 // ===== СОСТОЯНИЕ МИРА =====
-const players = new Map();   // id -> { nick, color, skin, cells: [] }
+const players = new Map();
 const foods = [];
 const viruses = [];
 const bots = [];
-const pellets = [];          // выброшенная масса
+const pellets = [];
 let onlineCount = 0;
 let maxOnline = 0;
+let nextFoodId = 0;
+let nextVirusId = 0x80000000; // 2147483648 как в оригинале
 
 // ===== ЕДА =====
 const FOOD_COLORS = ['#ff3333','#ff9900','#ffe14a','#33dd44','#22c8ff','#4477ff','#e040fb','#ff4d88'];
-function spawnFood() {
+function spawnFood(id) {
+  const pos = foodPosition(id || nextFoodId++);
+  const mass = CFG.FOOD_MASS_MIN + Math.floor(Math.random() * (CFG.FOOD_MASS_MAX - CFG.FOOD_MASS_MIN + 1));
   return {
-    x: rnd(0, CFG.WORLD),
-    y: rnd(0, CFG.WORLD),
-    mass: 1 + Math.floor(Math.random() * 4),  // 1-4 как в оригинале
-    r: Math.ceil(Math.sqrt(100 * (1 + Math.floor(Math.random() * 4)))),
-    color: FOOD_COLORS[Math.floor(Math.random() * FOOD_COLORS.length)]
+    id: id || nextFoodId++,
+    x: pos.x,
+    y: pos.y,
+    mass: mass,
+    r: Math.ceil(Math.sqrt(100 * mass)),
+    color: FOOD_COLORS[(id || 0) % FOOD_COLORS.length]
   };
 }
-for (let i = 0; i < CFG.FOOD_COUNT; i++) foods.push(spawnFood());
+for (let i = 0; i < CFG.FOOD_COUNT; i++) foods.push(spawnFood(i));
 
 // ===== ВИРУСЫ =====
-function spawnVirus() {
+function spawnVirus(id) {
+  const r = 35 + Math.random() * 20;
   return {
-    x: rnd(0, CFG.WORLD),
-    y: rnd(0, CFG.WORLD),
-    r: 35 + Math.random() * 20,
+    id: id || nextVirusId++,
+    x: rnd(-CFG.WORLD_HALF, CFG.WORLD_HALF),
+    y: rnd(-CFG.WORLD_HALF, CFG.WORLD_HALF),
+    r: r,
     mass: CFG.VIRUS_MASS,
-    spikes: 16
+    spikes: 16,
+    color: virusColor(r)
   };
 }
-for (let i = 0; i < CFG.VIRUS_COUNT; i++) viruses.push(spawnVirus());
+for (let i = 0; i < CFG.VIRUS_COUNT; i++) viruses.push(spawnVirus(i));
 
 // ===== БОТЫ =====
 const BOT_NAMES = ['bot_alpha','bot_beta','bot_gamma','bot_delta','bot_epsilon','bot_zeta','bot_eta','bot_theta'];
 const BOT_COLORS = ['#ff4757','#ffa502','#2ed573','#1e90ff','#a55eea','#ff6b81','#7bed9f','#70a1ff'];
 function spawnBot() {
   return {
-    x: rnd(0, CFG.WORLD),
-    y: rnd(0, CFG.WORLD),
+    x: rnd(-CFG.WORLD_HALF, CFG.WORLD_HALF),
+    y: rnd(-CFG.WORLD_HALF, CFG.WORLD_HALF),
     mass: rnd(15, 200),
     nick: BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)] + Math.floor(Math.random() * 999),
     color: BOT_COLORS[Math.floor(Math.random() * BOT_COLORS.length)],
@@ -106,8 +142,8 @@ io.on('connection', (socket) => {
       color: data.color || '#ff4757',
       skin: data.skin || null,
       cells: [{
-        x: rnd(1000, CFG.WORLD - 1000),
-        y: rnd(1000, CFG.WORLD - 1000),
+        x: rnd(-CFG.WORLD_HALF + 1000, CFG.WORLD_HALF - 1000),
+        y: rnd(-CFG.WORLD_HALF + 1000, CFG.WORLD_HALF - 1000),
         mass: 20,
         vx: 0, vy: 0,
         mergeCooldown: 0,
@@ -119,7 +155,6 @@ io.on('connection', (socket) => {
     console.log(`[+] ${data.nick} зашёл в игру`);
   });
 
-  // Движение мыши (мировые координаты)
   socket.on('input', (tx, ty) => {
     const p = players.get(socket.id);
     if (!p) return;
@@ -129,7 +164,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Разделение (пробел)
   socket.on('split', () => {
     const p = players.get(socket.id);
     if (!p) return;
@@ -161,7 +195,6 @@ io.on('connection', (socket) => {
     p.cells.push(...newCells);
   });
 
-  // Выброс массы (W)
   socket.on('eject', () => {
     const p = players.get(socket.id);
     if (!p) return;
@@ -208,8 +241,8 @@ function gameTick() {
       cell.vy *= CFG.FRICTION;
       cell.x += cell.vx;
       cell.y += cell.vy;
-      cell.x = Math.max(0, Math.min(CFG.WORLD, cell.x));
-      cell.y = Math.max(0, Math.min(CFG.WORLD, cell.y));
+      cell.x = Math.max(-CFG.WORLD_HALF, Math.min(CFG.WORLD_HALF, cell.x));
+      cell.y = Math.max(-CFG.WORLD_HALF, Math.min(CFG.WORLD_HALF, cell.y));
       cell.r = getR(cell.mass);
       if (cell.mergeCooldown > 0) cell.mergeCooldown -= CFG.TICK_MS / 1000;
     }
@@ -219,7 +252,6 @@ function gameTick() {
       for (let j = i + 1; j < p.cells.length; j++) {
         const a = p.cells[i], b = p.cells[j];
         if (a.mergeCooldown > 0 || b.mergeCooldown > 0) {
-          // Отталкивание
           const dx = b.x - a.x, dy = b.y - a.y;
           const d = Math.hypot(dx, dy) || 1;
           const minDist = a.r + b.r + 1;
@@ -245,11 +277,9 @@ function gameTick() {
   // --- ИИ ботов ---
   for (const b of bots) {
     b.r = getR(b.mass);
-    // Ищем цель: еда или меньший игрок
     let targetX = b.tx, targetY = b.ty;
     let flee = false;
 
-    // Убегаем от больших
     for (const p of players.values()) {
       for (const cell of p.cells) {
         const d = Math.hypot(cell.x - b.x, cell.y - b.y);
@@ -263,7 +293,6 @@ function gameTick() {
       if (flee) break;
     }
 
-    // Преследуем меньших
     if (!flee) {
       for (const p of players.values()) {
         for (const cell of p.cells) {
@@ -277,7 +306,6 @@ function gameTick() {
       }
     }
 
-    // Ищем еду
     if (!flee && (!targetX || Math.hypot(targetX - b.x, targetY - b.y) < 30 || Math.random() < 0.03)) {
       let bestFood = null, bestDist = Infinity;
       for (const f of foods) {
@@ -294,8 +322,8 @@ function gameTick() {
     b.vy = (dy / d) * sp;
     b.x += b.vx;
     b.y += b.vy;
-    b.x = Math.max(0, Math.min(CFG.WORLD, b.x));
-    b.y = Math.max(0, Math.min(CFG.WORLD, b.y));
+    b.x = Math.max(-CFG.WORLD_HALF, Math.min(CFG.WORLD_HALF, b.x));
+    b.y = Math.max(-CFG.WORLD_HALF, Math.min(CFG.WORLD_HALF, b.y));
     b.tx = targetX;
     b.ty = targetY;
   }
@@ -333,8 +361,8 @@ function gameTick() {
     const p = pellets[i];
     p.x += p.vx; p.y += p.vy;
     p.vx *= 0.9; p.vy *= 0.9;
-    p.x = Math.max(0, Math.min(CFG.WORLD, p.x));
-    p.y = Math.max(0, Math.min(CFG.WORLD, p.y));
+    p.x = Math.max(-CFG.WORLD_HALF, Math.min(CFG.WORLD_HALF, p.x));
+    p.y = Math.max(-CFG.WORLD_HALF, Math.min(CFG.WORLD_HALF, p.y));
   }
 
   // --- Столкновение с вирусами ---
@@ -347,7 +375,6 @@ function gameTick() {
           cell.mass += v.mass;
           viruses.splice(i, 1);
         } else {
-          // Взрыв: 50% массы в основную часть, 50% делится на осколки
           const maxPieces = Math.min(CFG.VIRUS_EXPLODE_PIECES, CFG.MAX_CELLS - (owner ? owner.cells.length : 0) + 1);
           if (maxPieces > 1) {
             const mainMass = cell.mass * 0.5;
@@ -384,7 +411,7 @@ function gameTick() {
       if (i === j) continue;
       const a = allCells[i].cell, b = allCells[j].cell;
       const aOwner = allCells[i].owner, bOwner = allCells[j].owner;
-      if (aOwner === bOwner) continue;  // свои не едят своих
+      if (aOwner === bOwner) continue;
       if (a.r > b.r * CFG.EAT_RATIO && Math.hypot(a.x - b.x, a.y - b.y) < a.r) {
         a.mass += b.mass;
         if (bOwner) {
@@ -436,9 +463,10 @@ function gameTick() {
   io.emit('state', {
     players: state,
     foods: foods.map(f => ({ x: f.x, y: f.y, r: f.r, color: f.color })),
-    viruses: viruses.map(v => ({ x: v.x, y: v.y, r: v.r })),
+    viruses: viruses.map(v => ({ x: v.x, y: v.y, r: v.r, color: v.color })),
     pellets: pellets.map(p => ({ x: p.x, y: p.y, r: p.r, color: p.color })),
-    online: onlineCount
+    online: onlineCount,
+    worldBounds: { left: -CFG.WORLD_HALF, top: -CFG.WORLD_HALF, right: CFG.WORLD_HALF, bottom: CFG.WORLD_HALF }
   });
 }
 
@@ -448,6 +476,6 @@ setInterval(gameTick, CFG.TICK_MS);
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`🚀 Agario server running on port ${PORT}`);
-  console.log(`📊 World size: ${CFG.WORLD}x${CFG.WORLD}`);
+  console.log(`📊 World size: ${CFG.WORLD}x${CFG.WORLD} (from ${-CFG.WORLD_HALF} to ${CFG.WORLD_HALF})`);
   console.log(`🎮 Bots: ${CFG.BOTS}, Food: ${CFG.FOOD_COUNT}, Viruses: ${CFG.VIRUS_COUNT}`);
 });
