@@ -112,12 +112,12 @@ const getR = m => Math.sqrt(m * 100);
 
 // ===== ПОДКЛЮЧЕНИЕ К СЕРВЕРУ =====
 const socket = io(SERVER_URL, {
-  transports: ['websocket', 'polling'],  // ← явно указываем транспорты
+  transports: ['polling', 'websocket'],  // ⬅️ ВАЖНО: сначала polling, потом websocket
   reconnection: true,
   reconnectionAttempts: Infinity,
-  reconnectionDelay: 1000,
-  reconnectionDelayMax: 5000,
-  timeout: 20000,
+  reconnectionDelay: 2000,
+  reconnectionDelayMax: 10000,
+  timeout: 60000,  // ⬅️ увеличено с 20 до 60 сек (сервер долго просыпается)
   forceNew: true
 });
 
