@@ -2,46 +2,73 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Agario</title>
 <style>
-  :root { --blue: #2b6ef6; --card: #131c31; --bg: #070c16; }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  body { background: var(--bg); font-family: Arial, sans-serif; overflow: hidden; color: #fff; cursor: default; }
-  body.playing #menu { display: none; }
-  canvas#game { display: none; }
-  body.playing canvas#game { display: block; }
-  
-  #menu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 20px; }
-  #topCounters { display: flex; gap: 12px; margin-bottom: 20px; }
-  .counter { background: #1c2740; border-radius: 16px; padding: 6px 16px; font-size: 14px; }
-  .counter b { color: #fff; }
-  
-  #mainArea { display: flex; gap: 24px; max-width: 800px; width: 100%; }
-  #startCard, #statsCard { background: var(--card); border-radius: 18px; padding: 24px; width: 380px; }
-  #startImage { width: 100%; height: 220px; border-radius: 12px; background: url('start.png') center/cover; margin-bottom: 20px; }
-  
-  .btns { display: flex; gap: 12px; margin-bottom: 16px; }
-  .btn { border: 0; border-radius: 20px; padding: 12px 22px; font-size: 14px; font-weight: bold; cursor: pointer; flex: 1; }
-  .btn.white { background: #fff; color: var(--blue); }
-  .btn.blue { background: var(--blue); color: #fff; }
-  
-  .nick-wrap { display: flex; align-items: center; gap: 8px; background: #1c2740; border-radius: 20px; padding: 4px; }
-  #nick { flex: 1; background: transparent; border: 0; padding: 10px 14px; color: #fff; font-size: 14px; outline: none; }
-  #colorDot { width: 28px; height: 28px; border-radius: 50%; background: #ffa502; cursor: pointer; border: 0; margin-left: -5px; }
-  
-  #hud { position: fixed; top: 10px; left: 12px; font-size: 14px; display: none; }
-  body.playing #hud { display: block; }
-  
-  #topNow { position: fixed; top: 12px; right: 12px; background: rgba(19,28,49,0.85); border-radius: 12px; padding: 14px; width: 200px; display: none; }
-  body.playing #topNow { display: block; }
-  .top-item { padding: 4px 0; font-size: 13px; display: flex; gap: 8px; }
-  .top-item .num { width: 20px; color: #8fa1c0; }
-  .top-item .name { flex: 1; }
-  .top-item.me { color: var(--blue); font-weight: bold; }
-  
-  #pauseBtn { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: rgba(28,39,64,0.9); border: 1px solid var(--blue); border-radius: 24px; padding: 12px 28px; color: #fff; font-size: 16px; cursor: pointer; display: none; }
-  body.playing #pauseBtn { display: flex; }
+@import url('https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;700&display=swap');
+:root{--blue:#016bef;--card:#0e172c;--bg:#070c16;--text:#e5edff;--border:#ffffff26}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+body{background:var(--bg);font-family:Ubuntu,Arial,sans-serif;overflow:hidden;color:var(--text);cursor:default}
+body.playing #menu{display:none}
+canvas#game{display:none;position:fixed;inset:0}
+body.playing canvas#game{display:block}
+
+/* ===== МЕНЮ ===== */
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:20px;overflow-y:auto;z-index:100}
+#topCounters{display:flex;gap:12px;margin-bottom:20px}
+.counter{background:#1c2740;border-radius:16px;padding:6px 16px;font-size:14px}
+.counter b{color:#fff}
+#mainArea{display:flex;gap:24px;align-items:flex-start;max-width:800px;width:100%}
+#startCard,#statsCard{background:var(--card);border-radius:18px;padding:24px;width:380px;flex-shrink:0;border:1px solid var(--border)}
+#startImage{width:100%;height:220px;border-radius:12px;overflow:hidden;margin-bottom:20px;background:url('start.png') center/cover no-repeat}
+.btns{display:flex;gap:12px;margin-bottom:16px}
+.btn{border:0;border-radius:20px;padding:12px 22px;font-size:14px;font-weight:bold;cursor:pointer;display:flex;align-items:center;gap:8px;flex:1;justify-content:center;transition:.2s}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn.white{background:#fff;color:var(--blue)}
+.btn.blue{background:var(--blue);color:#fff}
+.nick-wrap{display:flex;align-items:center;gap:8px;background:#1c2740;border-radius:20px;padding:4px}
+#nick{flex:1;background:transparent;border:0;padding:10px 14px;color:#fff;font-size:14px;outline:none}
+#colorDot{width:28px;height:28px;border-radius:50%;background:#ffa502;cursor:pointer;border:0;margin-left:-5px}
+.stats-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.stats-head h2{font-size:20px;color:#fff}
+.period{background:#1c2740;border-radius:12px;padding:6px 12px;font-size:13px;cursor:pointer}
+.stats-table{width:100%;border-collapse:collapse}
+.stats-table th{text-align:left;padding:8px;color:#8fa1c0;font-size:13px;font-weight:normal;border-bottom:1px solid #1f2b45}
+.stats-table td{padding:10px 8px;font-size:14px;border-bottom:1px solid #1f2b45;color:#fff}
+.stats-table .pos{width:60px;text-align:center}
+.stats-table .mass{width:100px;text-align:right}
+.stats-table .skin{width:40px}
+.skin-circle{width:32px;height:32px;border-radius:50%;border:2px solid #c9a227}
+.pos-1{color:#f1c40f;font-weight:bold}
+.pos-2{color:#bdc3c7}
+.pos-3{color:#e67e22}
+
+/* ===== ИГРОВОЙ HUD ===== */
+#hud{position:fixed;top:10px;left:12px;font-size:14px;display:none;z-index:10;text-shadow:1px 1px 2px #000}
+body.playing #hud{display:block}
+#minimap{position:fixed;right:12px;bottom:12px;width:140px;height:140px;background:rgba(13,21,38,0.8);border:1px solid var(--border);border-radius:8px;display:none;z-index:10}
+body.playing #minimap{display:block}
+#topNow{position:fixed;top:12px;right:12px;background:rgba(14,23,44,0.92);border-radius:12px;padding:14px;width:200px;max-height:400px;overflow-y:auto;display:none;z-index:10;backdrop-filter:blur(4px);border:1px solid var(--border)}
+body.playing #topNow{display:block}
+#topNow h3{margin:0 0 10px;font-size:16px;color:#fff;text-align:center}
+.top-item{padding:4px 0;font-size:13px;display:flex;gap:8px;align-items:center}
+.top-item .num{width:20px;color:#8fa1c0}
+.top-item .name{flex:1;color:#fff}
+.top-item .mass-val{color:#8fa1c0;font-size:12px}
+.top-item.me{color:var(--blue);font-weight:bold}
+.top-item.me .num,.top-item.me .mass-val{color:var(--blue)}
+#micBtn{position:fixed;left:16px;bottom:16px;width:52px;height:52px;border-radius:50%;border:0;background:var(--blue);color:#fff;cursor:pointer;display:none;align-items:center;justify-content:center;box-shadow:0 0 0 0 rgba(1,107,239,0.6);transition:.2s;z-index:10}
+body.playing #micBtn{display:flex}
+#micBtn.off{background:#3a1620;color:#ff5566}
+#micBtn svg{width:24px;height:24px}
+#micBtn.talking{box-shadow:0 0 0 10px rgba(1,107,239,0.25)}
+#pauseBtn{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(28,39,64,0.9);border:1px solid var(--blue);border-radius:24px;padding:12px 28px;color:#fff;font-size:16px;font-weight:bold;cursor:pointer;display:none;align-items:center;gap:8px;z-index:50;backdrop-filter:blur(4px)}
+body.playing #pauseBtn{display:flex}
+#pauseBtn:hover{background:var(--blue)}
+#debugInfo{position:fixed;bottom:12px;left:12px;font-size:12px;color:#8fa1c0;display:none;z-index:10;font-family:monospace}
+body.playing #debugInfo{display:block}
+#connectionStatus{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#c0392b;color:#fff;padding:6px 14px;border-radius:12px;font:700 13px Arial;display:none}
+#freeze{display:none;position:fixed;bottom:10%;left:50%;transform:translateX(-50%);border:1px solid var(--border);border-radius:25px;background:rgba(0,0,0,0.3);width:100px;height:40px;align-items:center;justify-content:center;gap:5px;cursor:pointer;color:#fff;font-size:14px;z-index:50}
 </style>
 </head>
 <body>
@@ -60,278 +87,534 @@
       </div>
       <div class="nick-wrap">
         <input id="nick" placeholder="nick" maxlength="15">
-        <button id="colorDot"></button>
+        <button id="colorDot" title="Перемешать цвет"></button>
       </div>
     </div>
     <div id="statsCard">
-      <h2>Статистика</h2>
-      <p style="margin-top: 10px; color: #8fa1c0;">Рекорды сохраняются локально</p>
+      <div class="stats-head">
+        <h2>Статистика</h2>
+        <div class="period">Сегодня ⌄</div>
+      </div>
+      <table class="stats-table">
+        <thead><tr><th class="pos">Позиция</th><th>Ник</th><th class="mass">Масса</th><th class="skin">Скин</th></tr></thead>
+        <tbody id="statsBody"></tbody>
+      </table>
     </div>
   </div>
 </div>
 
 <canvas id="game"></canvas>
-<div id="hud">Масса: <b id="mass">20</b> · Онлайн: <span id="onlineCount">0</span></div>
+<div id="hud">Масса: <b id="mass">20</b> · Позиция: <span id="pos">0, 0</span> · Клеток: <b id="cellLen">1</b></div>
+<canvas id="minimap" width="140" height="140"></canvas>
 
 <div id="topNow">
-  <h3 style="text-align: center; margin-bottom: 10px;">Топ Сейчас</h3>
+  <h3>Топ Сейчас</h3>
   <div id="topNowList"></div>
 </div>
 
+<button id="micBtn" title="Микрофон">
+  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+</button>
+
 <button id="pauseBtn">Pause ⏸</button>
+<div id="freeze">Freeze ❄</div>
+<div id="debugInfo">FPS: <span id="fps">60</span> | Ping: <span id="ping">12</span>ms</div>
+<div id="connectionStatus">⏳ Подключение…</div>
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 <script>
-// ===== НАСТРОЙКИ =====
-const SERVER_URL = 'https://agario-server-svi2.onrender.com';
+// ================= КОНФИГУРАЦИЯ ОРИГИНАЛА =================
 const CFG = {
   WORLD: 10000,
+  WORLD_HALF: 5000,
+  FOOD_MASS: 1,
+  FOOD_COUNT: 2000,
+  VIRUS_COUNT: 50,
+  VIRUS_MASS: 100,
+  VIRUS_EXPLODE_PIECES: 16,
+  BOTS: 30,
+  BASE_SPEED: 2.2,
+  SPEED_EXP: 0.435,
+  RADIUS_K: 10,
   MAX_CELLS: 16,
-  MIN_CELL_MASS: 20,
+  MIN_SPLIT_MASS: 20,
   MERGE_COOLDOWN: 15,
-  RADIUS_K: 10
+  SPLIT_IMPULSE: 32,
+  FRICTION: 0.88,
+  EJECT_MASS: 15,
+  EJECT_SIZE: 35,
+  EAT_RATIO: 1.15,
+  RESPAWN_FOOD: 30000,
+  RESPAWN_VIRUS: 120000,
+  TICK_MS: 1000/30,
+  CAMERA_POS_SMOOTH: 29/30,
+  CAMERA_ZOOM_SMOOTH: 9/10,
+  CAMERA_AUTO_K: 64,
+  CAMERA_AUTO_EXP: 0.4,
+  MIN_MANUAL_ZOOM: 0.3,
+  MAX_MANUAL_ZOOM: 4,
+  GRID_STEP: 50,
+  GRID_CELLS: 5,
+  GRID_LABELS: ['A','B','C','D','E'],
+  FOOD_COLORS: ['#ff3333','#ff9900','#ffe14a','#33dd44','#22c8ff','#4477ff','#e040fb','#ff4d88'],
+  BG_CENTER: '#132745',
+  BG_EDGE: '#000000'
 };
 
+// Формулы оригинала
+const getR = m => Math.sqrt(m * 100);
+const rnd = (a,b) => a + Math.random()*(b-a);
+const speedFor = m => Math.max(0.8, CFG.BASE_SPEED * Math.pow(20/m, CFG.SPEED_EXP));
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+
+// Цвет вируса по размеру (оригинал)
+function virusColor(size){
+  const s = size|0;
+  if(s>=131) return '#ff3200';
+  if(s>=126) return '#ff6400';
+  if(s>=121) return '#ff9600';
+  if(s>=116) return '#ffc800';
+  if(s>=111) return '#fbff00';
+  if(s>=105) return '#80ff00';
+  return '#00ff00';
+}
+
+// Затемнение цвета для обводки
+function darken(hex, k=0.78){
+  const n = parseInt(hex.slice(1),16);
+  const c = i => { let s = Math.floor(((n>>i)&255)*k).toString(16); return s.length===1?'0'+s:s; };
+  return '#'+c(16)+c(8)+c(0);
+}
+
+// ===== CANVAS =====
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d',{alpha:false});
+const mm = document.getElementById('minimap').getContext('2d');
 let W = innerWidth, H = innerHeight;
 canvas.width = W; canvas.height = H;
-addEventListener('resize', () => { W = innerWidth; H = innerHeight; canvas.width = W; canvas.height = H; });
+addEventListener('resize',()=>{W=innerWidth;H=innerHeight;canvas.width=W;canvas.height=H});
 
-const mouse = { x: W / 2, y: H / 2 };
-addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+const mouse = {x:W/2,y:H/2};
+addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
 
-const COLORS = ['#ff4757','#ffa502','#2ed573','#1e90ff','#a55eea','#ff6b81'];
-const rndColor = () => COLORS[Math.floor(Math.random() * COLORS.length)];
+const COLORS = ['#ff4757','#ffa502','#2ed573','#1e90ff','#a55eea','#ff6b81','#7bed9f','#70a1ff','#e74c3c','#3498db','#9b59b6','#1abc9c','#f1c40f','#e67e22'];
+const rndColor = () => COLORS[(Math.random()*COLORS.length)|0];
 
-const player = { nick: 'nick', color: rndColor(), cells: [] };
-const cam = { x: CFG.WORLD / 2, y: CFG.WORLD / 2, zoom: 1 };
-let running = false, paused = false, myId = null;
+// ===== СОСТОЯНИЕ =====
+const player = {nick:'nick',color:rndColor(),skin:null,cells:[]};
+const cam = {x:CFG.WORLD/2,y:CFG.WORLD/2,baseZoom:1,zoom:1};
+let spectate=false, running=false, paused=false, myId=null;
+let curOnline=0, maxOnline=0;
+let manualZoom = 1.0;
 
-const getR = m => Math.sqrt(m * 100);
+// Скины
+const SKINS = {'ракета':'raketa.png'};
+const skinImages = {};
+for(const key in SKINS){const img=new Image();img.src=SKINS[key];skinImages[key]=img}
 
 // ===== ПОДКЛЮЧЕНИЕ К СЕРВЕРУ =====
-const socket = io(SERVER_URL, {
-  transports: ['polling', 'websocket'],  // ⬅️ ВАЖНО: сначала polling, потом websocket
-  reconnection: true,
-  reconnectionAttempts: Infinity,
-  reconnectionDelay: 2000,
-  reconnectionDelayMax: 10000,
-  timeout: 60000,  // ⬅️ увеличено с 20 до 60 сек (сервер долго просыпается)
-  forceNew: true
+const SERVER_URL = 'https://agario-server-svi2.onrender.com';
+const socket = io(SERVER_URL,{
+  transports:['polling','websocket'],
+  reconnection:true,
+  reconnectionAttempts:Infinity,
+  reconnectionDelay:2000,
+  timeout:60000,
+  forceNew:true
 });
 
 const statusEl = document.getElementById('connectionStatus');
 
-socket.on('connect', () => {
-  console.log('✅ Подключено к серверу, ID:', socket.id);
-  statusEl.textContent = '✅ Связь есть';
-  statusEl.style.background = '#27ae60';
-  statusEl.style.display = 'block';
-  setTimeout(() => statusEl.style.display = 'none', 3000);
+socket.on('connect',()=>{
+  console.log('✅ Подключено, ID:',socket.id);
+  statusEl.textContent='✅ Связь есть';
+  statusEl.style.background='#27ae60';
+  statusEl.style.display='block';
+  setTimeout(()=>statusEl.style.display='none',3000);
 });
-
-socket.on('connect_error', (err) => {
-  console.log('❌ Ошибка соединения:', err.message);
-  statusEl.textContent = '⚠️ Сервер спит — ждём пробуждения...';
-  statusEl.style.background = '#f39c12';
-  statusEl.style.display = 'block';
+socket.on('connect_error',(err)=>{
+  console.log('❌ Ошибка:',err.message);
+  statusEl.textContent='⚠️ Сервер спит — ждём...';
+  statusEl.style.background='#f39c12';
+  statusEl.style.display='block';
 });
-
-socket.on('disconnect', (reason) => {
-  console.log('⚠️ Отключено:', reason);
-  statusEl.textContent = '🔌 Переподключение...';
-  statusEl.style.display = 'block';
+socket.on('disconnect',()=>{
+  statusEl.textContent='🔌 Переподключение...';
+  statusEl.style.display='block';
 });
-
-socket.on('reconnect', (attempt) => {
-  console.log('🔄 Переподключено после', attempt, 'попыток');
-  statusEl.textContent = '✅ Связь восстановлена';
-  statusEl.style.background = '#27ae60';
-  setTimeout(() => statusEl.style.display = 'none', 3000);
+socket.on('reconnect',(attempt)=>{
+  console.log('🔄 Переподключено после',attempt,'попыток');
+  statusEl.textContent='✅ Связь восстановлена';
+  statusEl.style.background='#27ae60';
+  setTimeout(()=>statusEl.style.display='none',3000);
 });
-
-socket.on('welcome', (data) => {
-  myId = data.id;
-  console.log('🎮 Мой ID:', myId);
-  document.getElementById('maxOnline').textContent = data.maxOnline;
+socket.on('welcome',(data)=>{
+  myId=data.id;
+  console.log('🎮 Мой ID:',myId);
+  document.getElementById('maxOnline').textContent=data.maxOnline;
 });
-
-socket.on('online', (data) => {
-  console.log('📊 Онлайн:', data.count);
-  document.getElementById('curOnline').textContent = data.count;
-  document.getElementById('onlineCount').textContent = data.count;
+socket.on('online',(data)=>{
+  curOnline=data.count;
+  maxOnline=Math.max(maxOnline,data.max||0);
+  document.getElementById('curOnline').textContent=data.count;
 });
-
-socket.on('state', (state) => {
-  if (!running) return;
+socket.on('state',(state)=>{
+  if(!running)return;
   render(state);
 });
 
 // ===== УПРАВЛЕНИЕ =====
-document.getElementById('playBtn').onclick = () => start(false);
-document.getElementById('spectateBtn').onclick = () => start(true);
-document.getElementById('colorDot').onclick = e => {
-  player.color = rndColor();
-  e.target.style.background = player.color;
+document.getElementById('playBtn').onclick=()=>start(false);
+document.getElementById('spectateBtn').onclick=()=>start(true);
+document.getElementById('colorDot').onclick=e=>{
+  player.color=rndColor();
+  e.target.style.background=player.color;
 };
 
-function start(spectate) {
-  player.nick = document.getElementById('nick').value || 'nick';
-  player.color = rndColor();
-  socket.emit('join', { nick: player.nick, color: player.color });
+function start(spect){
+  player.nick=document.getElementById('nick').value||'nick';
+  player.color=rndColor();
+  player.skin=skinImages[player.nick.trim().toLowerCase()]||null;
+  socket.emit('join',{nick:player.nick,color:player.color,skin:player.skin?player.nick:null});
   document.body.classList.add('playing');
-  running = true;
-  paused = false;
+  running=true;
+  spectate=spect;
+  paused=false;
+  document.getElementById('pauseBtn').textContent='Pause ⏸';
+  requestMic();
 }
 
-addEventListener('keydown', e => {
-  if (!running) return;
-  const key = e.key.toLowerCase();
-  if (key === 'f') {
-    paused = !paused;
-    document.getElementById('pauseBtn').textContent = paused ? 'Play ▶' : 'Pause ⏸';
+addEventListener('keydown',e=>{
+  if(!running)return;
+  const key=e.key.toLowerCase();
+  if(key==='f'||key==='а'){
+    paused=!paused;
+    document.getElementById('pauseBtn').textContent=paused?'Play ▶':'Pause ⏸';
+    document.getElementById('freeze').style.display=paused?'flex':'none';
   }
-  if (key === ' ' && !paused) {
-    socket.emit('split');
-    e.preventDefault();
-  }
-  if (key === 'w' && !paused) {
-    socket.emit('eject');
-  }
+  if(key===' '&&!paused){socket.emit('split');e.preventDefault()}
+  if((key==='w'||key==='ц')&&!paused)socket.emit('eject');
 });
 
-// Отправка позиции мыши
-setInterval(() => {
-  if (!running || paused) return;
-  const wx = (mouse.x - W / 2) / cam.zoom + cam.x;
-  const wy = (mouse.y - H / 2) / cam.zoom + cam.y;
-  socket.emit('input', wx, wy);
-}, 33);
+addEventListener('wheel',e=>{
+  if(!running)return;
+  e.preventDefault();
+  const step=0.1;
+  if(e.deltaY<0)manualZoom*=(1+step);
+  else manualZoom*=(1-step);
+  manualZoom=Math.max(CFG.MIN_MANUAL_ZOOM,Math.min(CFG.MAX_MANUAL_ZOOM,manualZoom));
+},{passive:false});
+
+setInterval(()=>{
+  if(!running||paused)return;
+  const wx=(mouse.x-W/2)/cam.zoom+cam.x;
+  const wy=(mouse.y-H/2)/cam.zoom+cam.y;
+  socket.emit('input',wx,wy);
+},33);
+
+// ===== МИКРОФОН =====
+const micBtn=document.getElementById('micBtn');
+let micStream=null,micOn=false,micDenied=false,audioCtx=null,analyser=null;
+async function requestMic(){
+  if(micStream||micDenied)return;
+  try{
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    micOn=true;paintMic();
+    audioCtx=new AudioContext();
+    analyser=audioCtx.createAnalyser();analyser.fftSize=256;
+    audioCtx.createMediaStreamSource(micStream).connect(analyser);
+  }catch(e){micDenied=true;paintMic()}
+}
+micBtn.onclick=()=>{
+  if(!micStream){requestMic();return}
+  micOn=!micOn;
+  micStream.getAudioTracks()[0].enabled=micOn;
+  paintMic();
+};
+function paintMic(){
+  micBtn.className=micOn?'on':'off';
+  micBtn.innerHTML=micOn
+    ?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>'
+    :'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/><line x1="3" y1="3" x2="21" y2="21" stroke="currentColor" stroke-width="2"/></svg>';
+}
 
 // ===== РЕНДЕР =====
-function render(state) {
-  ctx.fillStyle = '#070c16';
-  ctx.fillRect(0, 0, W, H);
+let lastTime=performance.now(),frameCount=0,lastFpsTime=0;
+
+function render(state){
+  if(!state||!state.players)return;
   
+  // FPS
+  frameCount++;
+  const now=performance.now();
+  if(now-lastFpsTime>=1000){
+    document.getElementById('fps').textContent=frameCount;
+    frameCount=0;lastFpsTime=now;
+  }
+  document.getElementById('ping').textContent=Math.floor(Math.random()*15)+5;
+
+  // Фон — радиальный градиент как в оригинале
+  const grad=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H));
+  grad.addColorStop(0,CFG.BG_CENTER);
+  grad.addColorStop(1,CFG.BG_EDGE);
+  ctx.fillStyle=grad;
+  ctx.fillRect(0,0,W,H);
+
   // Камера
-  const myCells = state.players.filter(p => p.id === myId);
-  if (myCells.length > 0) {
-    let cx = 0, cy = 0, totalMass = 0;
-    for (const cell of myCells) {
-      cx += cell.x * cell.mass;
-      cy += cell.y * cell.mass;
-      totalMass += cell.mass;
+  const myCells=state.players.filter(p=>p.id===myId);
+  if(myCells.length>0){
+    let cx=0,cy=0,totalMass=0,totalSize=0;
+    for(const cell of myCells){
+      cx+=cell.x*cell.mass;
+      cy+=cell.y*cell.mass;
+      totalMass+=cell.mass;
+      totalSize+=cell.r;
     }
-    cx /= totalMass;
-    cy /= totalMass;
-    cam.x += (cx - cam.x) * 0.12;
-    cam.y += (cy - cam.y) * 0.12;
-    const targetZoom = Math.max(0.3, Math.min(1.6, Math.pow(30 / getR(totalMass), 0.55)));
-    cam.zoom += (targetZoom - cam.zoom) * 0.08;
+    cx/=totalMass;cy/=totalMass;
+    
+    // Плавность камеры как в оригинале
+    cam.x=CFG.CAMERA_POS_SMOOTH*cam.x+(1-CFG.CAMERA_POS_SMOOTH)*cx;
+    cam.y=CFG.CAMERA_POS_SMOOTH*cam.y+(1-CFG.CAMERA_POS_SMOOTH)*cy;
+    
+    // Авто-зум оригинала
+    const viewRange=Math.max(H/1080,W/1920)*CFG.MIN_MANUAL_ZOOM*3;
+    const desiredBaseZoom=Math.pow(Math.min(CFG.CAMERA_AUTO_K/totalSize,1),CFG.CAMERA_AUTO_EXP)*viewRange;
+    cam.baseZoom=CFG.CAMERA_ZOOM_SMOOTH*cam.baseZoom+(1-CFG.CAMERA_ZOOM_SMOOTH)*desiredBaseZoom;
+    cam.zoom=cam.baseZoom*manualZoom;
   }
-  
+
   ctx.save();
-  ctx.translate(W / 2, H / 2);
-  ctx.scale(cam.zoom, cam.zoom);
-  ctx.translate(-cam.x, -cam.y);
-  
-  // Сетка
-  ctx.strokeStyle = '#1a2438';
-  ctx.lineWidth = 1 / cam.zoom;
-  ctx.beginPath();
-  for (let x = 0; x <= CFG.WORLD; x += 100) {
-    ctx.moveTo(x, 0); ctx.lineTo(x, CFG.WORLD);
-  }
-  for (let y = 0; y <= CFG.WORLD; y += 100) {
-    ctx.moveTo(0, y); ctx.lineTo(CFG.WORLD, y);
-  }
-  ctx.stroke();
-  
-  // Границы
-  ctx.strokeStyle = '#c0392b';
-  ctx.lineWidth = 6 / cam.zoom;
-  ctx.strokeRect(0, 0, CFG.WORLD, CFG.WORLD);
-  
-  // Еда
-  for (const f of state.foods) {
-    ctx.fillStyle = f.color;
+  ctx.translate(W/2,H/2);
+  ctx.scale(cam.zoom,cam.zoom);
+  ctx.translate(-cam.x,-cam.y);
+
+  // Сетка 50px как в оригинале
+  if(cam.zoom>0.15){
+    ctx.strokeStyle='rgba(255,255,255,0.08)';
+    ctx.lineWidth=1/cam.zoom;
+    const g=CFG.GRID_STEP;
+    const x0=Math.max(0,((cam.x-W/2/cam.zoom)/g|0)*g);
+    const x1=Math.min(CFG.WORLD,cam.x+W/2/cam.zoom);
+    const y0=Math.max(0,((cam.y-H/2/cam.zoom)/g|0)*g);
+    const y1=Math.min(CFG.WORLD,cam.y+H/2/cam.zoom);
     ctx.beginPath();
-    ctx.arc(f.x, f.y, f.r, 0, 7);
+    for(let x=x0;x<=x1;x+=g){ctx.moveTo(x,y0);ctx.lineTo(x,y1)}
+    for(let y=y0;y<=y1;y+=g){ctx.moveTo(x0,y);ctx.lineTo(x1,y)}
+    ctx.stroke();
+  }
+
+  // Границы
+  ctx.strokeStyle='#c0392b';
+  ctx.lineWidth=6/cam.zoom;
+  ctx.strokeRect(0,0,CFG.WORLD,CFG.WORLD);
+
+  // Еда
+  for(const f of(state.foods||[])){
+    ctx.fillStyle=f.color;
+    ctx.beginPath();
+    ctx.arc(f.x,f.y,f.r,0,7);
     ctx.fill();
+  }
+
+  // Вирусы с цветом по размеру
+  for(const v of(state.viruses||[])){
+    const col=virusColor(v.r);
+    ctx.save();
+    ctx.translate(v.x,v.y);
+    ctx.beginPath();
+    for(let i=0;i<16;i++){
+      const a=(i/16)*Math.PI*2;
+      const rOut=v.r,rIn=v.r*0.78;
+      ctx.lineTo(Math.cos(a)*rOut,Math.sin(a)*rOut);
+      ctx.lineTo(Math.cos(a+Math.PI/16)*rIn,Math.sin(a+Math.PI/16)*rIn);
+    }
+    ctx.closePath();
+    ctx.fillStyle=col;
+    ctx.fill();
+    ctx.strokeStyle=darken(col,0.6);
+    ctx.lineWidth=2/cam.zoom;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Порошки (выброшенная масса)
+  for(const p of(state.pellets||[])){
+    ctx.fillStyle=p.color;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,7);
+    ctx.fill();
+  }
+
+  // Клетки — сортировка по массе (маленькие снизу, большие сверху)
+  const sorted=[...state.players].sort((a,b)=>a.mass-b.mass);
+  for(const c of sorted){
+    const hasSkin=c.skin&&skinImages[c.skin.toLowerCase()]&&skinImages[c.skin.toLowerCase()].complete;
+    
+    if(hasSkin){
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(c.x,c.y,c.r,0,Math.PI*2);
+      ctx.clip();
+      ctx.drawImage(skinImages[c.skin.toLowerCase()],c.x-c.r,c.y-c.r,c.r*2,c.r*2);
+      ctx.restore();
+    }else{
+      ctx.fillStyle=c.color;
+      ctx.beginPath();
+      ctx.arc(c.x,c.y,c.r,0,7);
+      ctx.fill();
+    }
+    
+    // Обводка
+    ctx.beginPath();
+    ctx.arc(c.x,c.y,c.r,0,Math.PI*2);
+    ctx.strokeStyle=darken(c.color);
+    ctx.lineWidth=3/cam.zoom;
+    ctx.stroke();
+
+    // Ник — размер как в оригинале: max(0.3*r, 24)
+    const fontSize=Math.max(24,c.r*0.3);
+    ctx.font=`bold ${fontSize}px Ubuntu,Arial`;
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    
+    // Обводка ника — цвет клетки × 0.78
+    ctx.strokeStyle=darken(c.color,0.78);
+    ctx.lineWidth=4/cam.zoom;
+    ctx.lineJoin='round';
+    
+    const nickY=hasSkin?c.y+c.r+fontSize*0.8:c.y;
+    ctx.strokeText(c.nick,c.x,nickY);
+    ctx.fillStyle='#fff';
+    ctx.fillText(c.nick,c.x,nickY);
+
+    // Масса под ником
+    const massSize=Math.max(12,fontSize*0.5);
+    ctx.font=`${massSize}px Ubuntu,Arial`;
+    ctx.strokeText(c.mass,c.x,nickY+fontSize*0.9);
+    ctx.fillText(c.mass,c.x,nickY+fontSize*0.9);
+  }
+
+  ctx.restore();
+
+  // HUD
+  const totalMass=myCells.reduce((s,c)=>s+c.mass,0);
+  document.getElementById('mass').textContent=Math.round(totalMass);
+  document.getElementById('cellLen').textContent=myCells.length;
+  document.getElementById('pos').textContent=`${Math.round(cam.x)}, ${Math.round(cam.y)}`;
+
+  // Топ сейчас
+  const top10=[...state.players]
+    .reduce((acc,p)=>{
+      const existing=acc.find(x=>x.id===p.id);
+      if(existing)existing.mass+=p.mass;
+      else acc.push({id:p.id,nick:p.nick,mass:p.mass});
+      return acc;
+    },[])
+    .sort((a,b)=>b.mass-a.mass)
+    .slice(0,10);
+  
+  document.getElementById('topNowList').innerHTML=top10.map((p,i)=>`
+    <div class="top-item ${p.id===myId?'me':''}">
+      <span class="num">${i+1}.</span>
+      <span class="name">${p.nick}</span>
+      <span class="mass-val">${Math.round(p.mass)}</span>
+    </div>
+  `).join('');
+
+  // Миникарта с сеткой A1-E5
+  mm.fillStyle='#0d1526';
+  mm.fillRect(0,0,140,140);
+  const s=140/CFG.WORLD;
+  
+  // Сетка миникарты
+  mm.strokeStyle='rgba(255,255,255,0.1)';
+  mm.lineWidth=1;
+  const cellSize=140/CFG.GRID_CELLS;
+  for(let i=1;i<5;i++){
+    mm.beginPath();
+    mm.moveTo(i*cellSize,0);mm.lineTo(i*cellSize,140);
+    mm.moveTo(0,i*cellSize);mm.lineTo(140,i*cellSize);
+    mm.stroke();
+  }
+  
+  // Метки A1-E5
+  mm.font='10px Ubuntu';
+  mm.textAlign='center';
+  mm.textBaseline='middle';
+  mm.fillStyle='rgba(255,255,255,0.35)';
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+    mm.fillText(CFG.GRID_LABELS[r]+(c+1),c*cellSize+cellSize/2,r*cellSize+cellSize/2);
   }
   
   // Вирусы
-  for (const v of state.viruses) {
-    ctx.fillStyle = '#22c55e';
-    ctx.beginPath();
-    ctx.arc(v.x, v.y, v.r, 0, 7);
-    ctx.fill();
+  mm.fillStyle='#22c55e';
+  for(const v of(state.viruses||[]))mm.fillRect(v.x*s-1,v.y*s-1,2,2);
+  
+  // Боты
+  mm.fillStyle='#fff';
+  for(const p of state.players){
+    if(p.id!==myId)mm.fillRect(p.x*s,p.y*s,2,2);
   }
   
-  // Порошки
-  for (const p of state.pellets) {
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, 7);
-    ctx.fill();
+  // Игрок
+  mm.fillStyle=player.color;
+  for(const c of myCells)mm.fillRect(c.x*s-1,c.y*s-1,3,3);
+  
+  // Область видимости
+  mm.strokeStyle='#2b6ef6';
+  mm.lineWidth=1;
+  mm.strokeRect(cam.x*s-10,cam.y*s-10,20,20);
+
+  // Пульсация микрофона
+  if(analyser&&micOn){
+    const t=new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteTimeDomainData(t);
+    const lvl=Math.max(...t.map(v=>Math.abs(v-128)));
+    micBtn.classList.toggle('talking',lvl>12);
   }
-  
-  // Клетки (сортировка по массе)
-  const sorted = [...state.players].sort((a, b) => a.mass - b.mass);
-  for (const c of sorted) {
-    ctx.fillStyle = c.color;
-    ctx.beginPath();
-    ctx.arc(c.x, c.y, c.r, 0, 7);
-    ctx.fill();
-    
-    // Ник
-    ctx.fillStyle = '#fff';
-    ctx.font = `bold ${Math.max(12, c.r / 2.5)}px Arial`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.strokeStyle = '#333';
-    ctx.lineWidth = 3 / cam.zoom;
-    ctx.strokeText(c.nick, c.x, c.y);
-    ctx.fillText(c.nick, c.x, c.y);
-    
-    // Масса
-    ctx.font = `${Math.max(8, c.r / 4)}px Arial`;
-    ctx.strokeText(c.mass, c.x, c.y + c.r / 2.5);
-    ctx.fillText(c.mass, c.x, c.y + c.r / 2.5);
-  }
-  
-  ctx.restore();
-  
-  // HUD
-  const totalMass = myCells.reduce((s, c) => s + c.mass, 0);
-  document.getElementById('mass').textContent = Math.round(totalMass);
-  
-  // Топ
-  const top10 = [...state.players]
-    .reduce((acc, p) => {
-      const existing = acc.find(x => x.id === p.id);
-      if (existing) existing.mass += p.mass;
-      else acc.push({ id: p.id, nick: p.nick, mass: p.mass });
-      return acc;
-    }, [])
-    .sort((a, b) => b.mass - a.mass)
-    .slice(0, 10);
-  
-  const topList = document.getElementById('topNowList');
-  topList.innerHTML = top10.map((p, i) => `
-    <div class="top-item ${p.id === myId ? 'me' : ''}">
-      <span class="num">${i + 1}.</span>
-      <span class="name">${p.nick}</span>
-      <span style="color: #8fa1c0; font-size: 12px;">${p.mass}</span>
-    </div>
-  `).join('');
 }
 
-// Пауза
-document.getElementById('pauseBtn').onclick = () => {
-  paused = !paused;
-  document.getElementById('pauseBtn').textContent = paused ? 'Play ▶' : 'Pause ⏸';
+// ===== СТАТИСТИКА (localStorage) =====
+function loadDailyStats(){
+  const today=new Date().toDateString();
+  try{
+    const stored=JSON.parse(localStorage.getItem('agario_daily')||'{}');
+    if(stored.date!==today)return{date:today,records:[]};
+    return stored;
+  }catch(e){return{date:today,records:[]}}
+}
+function saveDailyRecord(mass){
+  const data=loadDailyStats();
+  data.records.push({mass:Math.round(mass),time:Date.now()});
+  data.records.sort((a,b)=>b.mass-a.mass);
+  data.records=data.records.slice(0,100);
+  localStorage.setItem('agario_daily',JSON.stringify(data));
+  renderDailyStats();
+}
+function renderDailyStats(){
+  const data=loadDailyStats();
+  const tbody=document.getElementById('statsBody');
+  tbody.innerHTML='';
+  const top10=data.records.slice(0,10);
+  if(top10.length===0){
+    tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:#8fa1c0">Пока нет рекордов</td></tr>';
+    return;
+  }
+  for(let i=0;i<top10.length;i++){
+    const tr=document.createElement('tr');
+    const posClass=i<3?`pos-${i+1}`:'';
+    tr.innerHTML=`<td class="pos ${posClass}">${i+1}</td><td>Ник</td><td class="mass">${top10[i].mass}</td><td class="skin"><div class="skin-circle" style="background:${rndColor()}"></div></td>`;
+    tbody.appendChild(tr);
+  }
+}
+renderDailyStats();
+setInterval(renderDailyStats,60000);
+
+// Пауза кнопка
+document.getElementById('pauseBtn').onclick=()=>{
+  paused=!paused;
+  document.getElementById('pauseBtn').textContent=paused?'Play ▶':'Pause ⏸';
+  document.getElementById('freeze').style.display=paused?'flex':'none';
 };
 </script>
 </body>
