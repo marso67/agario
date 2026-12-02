@@ -9,7 +9,15 @@ app.get('/', (req, res) => {
   res.send('<h1>🟢 Agario server работает!</h1><p>WebSocket endpoint. Играйте на https://marso67.github.io/agario/</p>');
 });
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*' } });
+const io = new Server(server, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true
+  },
+  transports: ['websocket', 'polling']
+});
 
 const CFG = {
   WORLD: 10000,
