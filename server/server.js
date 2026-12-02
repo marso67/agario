@@ -12,11 +12,10 @@ const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
     origin: '*',
-    methods: ['GET', 'POST'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-    credentials: true
+    methods: ['GET', 'POST']
   },
-  transports: ['websocket', 'polling']
+  pingTimeout: 60000,
+  pingInterval: 25000
 });
 
 // ⬅️ ЛОГИРОВАНИЕ ОШИБОК СОЕДИНЕНИЯ (добавлено)
