@@ -449,3 +449,20 @@ server.listen(PORT, () => {
   console.log(`📊 World size: ${CFG.WORLD}x${CFG.WORLD} (from ${-CFG.WORLD_HALF} to ${CFG.WORLD_HALF})`);
   console.log(`🎮 Bots: ${CFG.BOTS}, Food: ${CFG.FOOD_COUNT}, Viruses: ${CFG.VIRUS_COUNT}`);
 });
+
+// Логирование HTTP-запросов для диагностики
+app.use((req, res, next) => {
+  console.log(`[HTTP] ${req.method} ${req.url} from ${req.headers.origin || 'unknown'}`);
+  next();
+});
+
+// Обработка ошибок Socket.io
+io.engine.on('connection_error', (err) => {
+  console.log('[IO ERROR] code:', err.code, 'message:', err.message);
+  console.log('[IO ERROR] origin:', err.req?.headers?.origin);
+  console.log('[IO ERROR] headers:', JSON.stringify(err.req?.headers));
+});
+
+io.on('connection', (socket) => {
+  console.log('[IO CONNECT] socket id:', socket.id, 'transport:', socket.conn.transport.name);
+});
