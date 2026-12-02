@@ -204,13 +204,15 @@ for(const key in SKINS){const img=new Image();img.src=SKINS[key];skinImages[key]
 
 // ================= ПОДКЛЮЧЕНИЕ К СЕРВЕРУ =================
 const SERVER_URL = 'https://agario-server-svi2.onrender.com';
-const socket = io(SERVER_URL,{
-  transports:['polling','websocket'],
-  reconnection:true,
-  reconnectionAttempts:Infinity,
-  reconnectionDelay:2000,
-  timeout:60000,
-  forceNew:true
+const socket = io(SERVER_URL, {
+  transports: ['polling', 'websocket'],
+  reconnection: true,
+  reconnectionAttempts: Infinity,
+  reconnectionDelay: 1000,
+  reconnectionDelayMax: 5000,
+  timeout: 30000,
+  forceNew: true,
+  rejectUnauthorized: false
 });
 
 const statusEl = document.getElementById('connectionStatus');
