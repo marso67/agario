@@ -11,12 +11,10 @@ app.get('/', (req, res) => {
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' } });
 
-// ===== КОНСТАНТЫ ИЗ ОРИГИНАЛА AGAR.SU =====
 const CFG = {
   WORLD: 10000,
-  WORLD_HALF: 5000,  // карта от -5000 до 5000
-  FOOD_MASS_MIN: 1,
-  FOOD_MASS_MAX: 4,
+  WORLD_HALF: 5000,
+  FOOD_MASS: 1,
   FOOD_COUNT: 2000,
   VIRUS_COUNT: 50,
   VIRUS_MASS: 100,
@@ -35,40 +33,13 @@ const CFG = {
   EAT_RATIO: 1.15,
   RESPAWN_FOOD: 30000,
   RESPAWN_VIRUS: 120000,
-  TICK_MS: 1000 / 30,
-  CAMERA_POS_SMOOTH: 29/30,  // 0.966
-  CAMERA_ZOOM_SMOOTH: 9/10,  // 0.9
-  CAMERA_AUTO_K: 64,
-  CAMERA_AUTO_EXP: 0.4
+  TICK_MS: 1000/30
 };
 
-// ===== ФОРМУЛЫ =====
 const getR = m => Math.sqrt(m * 100);
-const rnd = (a, b) => a + Math.random() * (b - a);
-const speedFor = m => Math.max(0.8, CFG.BASE_SPEED * Math.pow(20 / m, CFG.SPEED_EXP));
+const rnd = (a,b) => a + Math.random()*(b-a);
+const speedFor = m => Math.max(0.8, CFG.BASE_SPEED * Math.pow(20/m, CFG.SPEED_EXP));
 
-// Детерминированная позиция еды (как в оригинале)
-function foodPosition(id) {
-  const w = CFG.WORLD;
-  const h = CFG.WORLD;
-  const x = (id % 1000) / 1000 * w;
-  const y = ((id * id) % 1000) / 1000 * h;
-  return { x, y };
-}
-
-// Цвет вируса по размеру (как в оригинале)
-function virusColor(size) {
-  const s = size | 0;
-  if (s >= 131) return "#ff3200";
-  if (s >= 126) return "#ff6400";
-  if (s >= 121) return "#ff9600";
-  if (s >= 116) return "#ffc800";
-  if (s >= 111) return "#fbff00";
-  if (s >= 105) return "#80ff00";
-  return "#00ff00";
-}
-
-// ===== СОСТОЯНИЕ МИРА =====
 const players = new Map();
 const foods = [];
 const viruses = [];
@@ -77,40 +48,38 @@ const pellets = [];
 let onlineCount = 0;
 let maxOnline = 0;
 let nextFoodId = 0;
-let nextVirusId = 0x80000000; // 2147483648 как в оригинале
+let nextVirusId = 0x80000000;
 
-// ===== ЕДА =====
 const FOOD_COLORS = ['#ff3333','#ff9900','#ffe14a','#33dd44','#22c8ff','#4477ff','#e040fb','#ff4d88'];
 function spawnFood(id) {
-  const pos = foodPosition(id || nextFoodId++);
-  const mass = CFG.FOOD_MASS_MIN + Math.floor(Math.random() * (CFG.FOOD_MASS_MAX - CFG.FOOD_MASS_MIN + 1));
+  const w = CFG.WORLD;
+  const h = CFG.WORLD;
+  const x = (id % 1000) / 1000 * w;
+  const y = ((id * id) % 1000) / 1000 * h;
+  const mass = CFG.FOOD_MASS + Math.floor(Math.random() * 4);
   return {
     id: id || nextFoodId++,
-    x: pos.x,
-    y: pos.y,
-    mass: mass,
+    x, y,
+    mass,
     r: Math.ceil(Math.sqrt(100 * mass)),
     color: FOOD_COLORS[(id || 0) % FOOD_COLORS.length]
   };
 }
 for (let i = 0; i < CFG.FOOD_COUNT; i++) foods.push(spawnFood(i));
 
-// ===== ВИРУСЫ =====
 function spawnVirus(id) {
   const r = 35 + Math.random() * 20;
   return {
     id: id || nextVirusId++,
     x: rnd(-CFG.WORLD_HALF, CFG.WORLD_HALF),
     y: rnd(-CFG.WORLD_HALF, CFG.WORLD_HALF),
-    r: r,
+    r,
     mass: CFG.VIRUS_MASS,
-    spikes: 16,
-    color: virusColor(r)
+    spikes: 16
   };
 }
 for (let i = 0; i < CFG.VIRUS_COUNT; i++) viruses.push(spawnVirus(i));
 
-// ===== БОТЫ =====
 const BOT_NAMES = ['bot_alpha','bot_beta','bot_gamma','bot_delta','bot_epsilon','bot_zeta','bot_eta','bot_theta'];
 const BOT_COLORS = ['#ff4757','#ffa502','#2ed573','#1e90ff','#a55eea','#ff6b81','#7bed9f','#70a1ff'];
 function spawnBot() {
@@ -128,7 +97,6 @@ function spawnBot() {
 }
 for (let i = 0; i < CFG.BOTS; i++) bots.push(spawnBot());
 
-// ===== ПОДКЛЮЧЕНИЕ ИГРОКА =====
 io.on('connection', (socket) => {
   console.log('[+] подключился:', socket.id);
   onlineCount++;
@@ -224,9 +192,7 @@ io.on('connection', (socket) => {
   });
 });
 
-// ===== ИГРОВОЙ ЦИКЛ =====
 function gameTick() {
-  // --- Движение игроков ---
   for (const p of players.values()) {
     for (const cell of p.cells) {
       const dx = cell.tx - cell.x;
@@ -247,7 +213,6 @@ function gameTick() {
       if (cell.mergeCooldown > 0) cell.mergeCooldown -= CFG.TICK_MS / 1000;
     }
 
-    // Слияние клеток игрока
     for (let i = 0; i < p.cells.length; i++) {
       for (let j = i + 1; j < p.cells.length; j++) {
         const a = p.cells[i], b = p.cells[j];
@@ -274,7 +239,6 @@ function gameTick() {
     }
   }
 
-  // --- ИИ ботов ---
   for (const b of bots) {
     b.r = getR(b.mass);
     let targetX = b.tx, targetY = b.ty;
@@ -328,7 +292,6 @@ function gameTick() {
     b.ty = targetY;
   }
 
-  // --- Поедание еды ---
   const allCells = [];
   for (const p of players.values()) {
     for (const cell of p.cells) allCells.push({ cell, owner: p });
@@ -345,7 +308,6 @@ function gameTick() {
     }
   }
 
-  // --- Поедание порошков ---
   for (const { cell } of allCells) {
     for (let i = pellets.length - 1; i >= 0; i--) {
       const p = pellets[i];
@@ -356,7 +318,6 @@ function gameTick() {
     }
   }
 
-  // --- Движение порошков ---
   for (let i = pellets.length - 1; i >= 0; i--) {
     const p = pellets[i];
     p.x += p.vx; p.y += p.vy;
@@ -365,7 +326,6 @@ function gameTick() {
     p.y = Math.max(-CFG.WORLD_HALF, Math.min(CFG.WORLD_HALF, p.y));
   }
 
-  // --- Столкновение с вирусами ---
   for (const { cell, owner } of allCells) {
     for (let i = viruses.length - 1; i >= 0; i--) {
       const v = viruses[i];
@@ -405,7 +365,6 @@ function gameTick() {
     }
   }
 
-  // --- Поглощение игроков/ботов ---
   for (let i = 0; i < allCells.length; i++) {
     for (let j = 0; j < allCells.length; j++) {
       if (i === j) continue;
@@ -425,11 +384,9 @@ function gameTick() {
     }
   }
 
-  // --- Респавн еды и вирусов ---
   while (foods.length < CFG.FOOD_COUNT) foods.push(spawnFood());
   while (viruses.length < CFG.VIRUS_COUNT) viruses.push(spawnVirus());
 
-  // --- Отправка состояния всем ---
   const state = [];
   for (const p of players.values()) {
     for (const cell of p.cells) {
@@ -463,7 +420,7 @@ function gameTick() {
   io.emit('state', {
     players: state,
     foods: foods.map(f => ({ x: f.x, y: f.y, r: f.r, color: f.color })),
-    viruses: viruses.map(v => ({ x: v.x, y: v.y, r: v.r, color: v.color })),
+    viruses: viruses.map(v => ({ x: v.x, y: v.y, r: v.r })),
     pellets: pellets.map(p => ({ x: p.x, y: p.y, r: p.r, color: p.color })),
     online: onlineCount,
     worldBounds: { left: -CFG.WORLD_HALF, top: -CFG.WORLD_HALF, right: CFG.WORLD_HALF, bottom: CFG.WORLD_HALF }
@@ -472,7 +429,6 @@ function gameTick() {
 
 setInterval(gameTick, CFG.TICK_MS);
 
-// ===== ЗАПУСК =====
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`🚀 Agario server running on port ${PORT}`);
