@@ -154,7 +154,11 @@ const speedFor = m => Math.max(0.8, 2.2 * Math.pow(20 / m, 0.435));
 
 // ===== ПОДКЛЮЧЕНИЕ К СЕРВЕРУ (как в test.html) =====
 const socket = io(SERVER_URL, {
-  transports: ['polling', 'websocket']
+  transports: ['websocket'],  // ← только websocket, без polling
+  reconnection: true,
+  reconnectionAttempts: Infinity,
+  reconnectionDelay: 2000,
+  timeout: 60000
 });
 
 const statusEl = document.getElementById('connectionStatus');
