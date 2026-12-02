@@ -19,6 +19,13 @@ const io = new Server(server, {
   transports: ['websocket', 'polling']
 });
 
+// ⬅️ ЛОГИРОВАНИЕ ОШИБОК СОЕДИНЕНИЯ (добавлено)
+io.engine.on('connection_error', (err) => {
+  console.log('Connection error:', err.req?.headers?.origin);
+  console.log('Error code:', err.code);
+  console.log('Error message:', err.message);
+});
+
 const CFG = {
   WORLD: 10000,
   WORLD_HALF: 5000,
@@ -41,12 +48,12 @@ const CFG = {
   EAT_RATIO: 1.15,
   RESPAWN_FOOD: 30000,
   RESPAWN_VIRUS: 120000,
-  TICK_MS: 1000/30
+  TICK_MS: 1000 / 30
 };
 
 const getR = m => Math.sqrt(m * 100);
-const rnd = (a,b) => a + Math.random()*(b-a);
-const speedFor = m => Math.max(0.8, CFG.BASE_SPEED * Math.pow(20/m, CFG.SPEED_EXP));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const speedFor = m => Math.max(0.8, CFG.BASE_SPEED * Math.pow(20 / m, CFG.SPEED_EXP));
 
 const players = new Map();
 const foods = [];
@@ -58,7 +65,7 @@ let maxOnline = 0;
 let nextFoodId = 0;
 let nextVirusId = 0x80000000;
 
-const FOOD_COLORS = ['#ff3333','#ff9900','#ffe14a','#33dd44','#22c8ff','#4477ff','#e040fb','#ff4d88'];
+const FOOD_COLORS = ['#ff3333', '#ff9900', '#ffe14a', '#33dd44', '#22c8ff', '#4477ff', '#e040fb', '#ff4d88'];
 function spawnFood(id) {
   const w = CFG.WORLD;
   const h = CFG.WORLD;
@@ -88,8 +95,8 @@ function spawnVirus(id) {
 }
 for (let i = 0; i < CFG.VIRUS_COUNT; i++) viruses.push(spawnVirus(i));
 
-const BOT_NAMES = ['bot_alpha','bot_beta','bot_gamma','bot_delta','bot_epsilon','bot_zeta','bot_eta','bot_theta'];
-const BOT_COLORS = ['#ff4757','#ffa502','#2ed573','#1e90ff','#a55eea','#ff6b81','#7bed9f','#70a1ff'];
+const BOT_NAMES = ['bot_alpha', 'bot_beta', 'bot_gamma', 'bot_delta', 'bot_epsilon', 'bot_zeta', 'bot_eta', 'bot_theta'];
+const BOT_COLORS = ['#ff4757', '#ffa502', '#2ed573', '#1e90ff', '#a55eea', '#ff6b81', '#7bed9f', '#70a1ff'];
 function spawnBot() {
   return {
     x: rnd(-CFG.WORLD_HALF, CFG.WORLD_HALF),
