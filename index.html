@@ -154,13 +154,16 @@ const speedFor = m => Math.max(0.8, 2.2 * Math.pow(20 / m, 0.435));
 
 // ===== ПОДКЛЮЧЕНИЕ К СЕРВЕРУ (как в test.html) =====
 const socket = io(SERVER_URL, {
-  transports: ['polling', 'websocket'],
+  transports: ['polling'],  // ← ТОЛЬКО polling, без websocket
+  upgrade: false,           // ← НЕ пытаться апгрейдить до websocket
   reconnection: true,
   reconnectionAttempts: Infinity,
-  reconnectionDelay: 3000,
+  reconnectionDelay: 2000,
   reconnectionDelayMax: 10000,
-  timeout: 90000,  // ⬅️ Увеличено до 90 секунд
-  forceNew: true
+  timeout: 30000,           // ← 30 секунд (меньше чем таймаут Render)
+  forceNew: true,
+  pingTimeout: 20000,       // ← таймаут пинга
+  pingInterval: 15000       // ← интервал пинга
 });
 
 const statusEl = document.getElementById('connectionStatus');
