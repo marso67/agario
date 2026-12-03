@@ -14,8 +14,10 @@ const io = new Server(server, {
     origin: '*',
     methods: ['GET', 'POST']
   },
-  pingTimeout: 60000,
-  pingInterval: 25000
+  transports: ['polling'],  // ← только polling
+  pingTimeout: 20000,
+  pingInterval: 15000,
+  allowEIO3: true
 });
 
 // ⬅️ ЛОГИРОВАНИЕ ОШИБОК СОЕДИНЕНИЯ (добавлено)
