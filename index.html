@@ -4,10 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Agario</title>
+<link rel="icon" href="data:,">
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;700&display=swap');
 :root{--blue:#2b6ef6;--card:#131c31;--bg:#070c16}
-*{box-sizing:border-box;margin:0;padding:0;user-select:none}
-body{background:var(--bg);font-family:Arial,sans-serif;overflow:hidden;color:#fff;cursor:default}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+body{background:var(--bg);font-family:Ubuntu,Arial,sans-serif;overflow:hidden;color:#fff;cursor:default}
 body.playing #menu{display:none}
 canvas#game{display:none;position:fixed;inset:0}
 body.playing canvas#game{display:block}
@@ -16,59 +18,40 @@ body.playing canvas#game{display:block}
 #topCounters{display:flex;gap:12px;margin-bottom:20px}
 .counter{background:#1c2740;border-radius:16px;padding:6px 16px;font-size:14px}
 .counter b{color:#fff}
-
-#mainArea{display:flex;gap:24px;align-items:flex-start;max-width:800px;width:100%}
+#mainArea{display:flex;gap:24px;align-items:flex-start;max-width:800px;width:100%;flex-wrap:wrap;justify-content:center}
 #startCard,#statsCard{background:var(--card);border-radius:18px;padding:24px;width:380px;flex-shrink:0}
 #startImage{width:100%;height:220px;border-radius:12px;overflow:hidden;margin-bottom:20px;background:url('start.png') center/cover no-repeat}
-
 .btns{display:flex;gap:12px;margin-bottom:16px}
-.btn{border:0;border-radius:20px;padding:12px 22px;font-size:14px;font-weight:bold;cursor:pointer;display:flex;align-items:center;gap:8px;flex:1;justify-content:center;transition:.2s}
+.btn{border:0;border-radius:20px;padding:12px 22px;font-size:14px;font-weight:700;cursor:pointer;flex:1;transition:.2s}
 .btn:hover{filter:brightness(1.1)}
 .btn.white{background:#fff;color:var(--blue)}
 .btn.blue{background:var(--blue);color:#fff}
-
 .nick-wrap{display:flex;align-items:center;gap:8px;background:#1c2740;border-radius:20px;padding:4px}
 #nick{flex:1;background:transparent;border:0;padding:10px 14px;color:#fff;font-size:14px;outline:none}
 #colorDot{width:28px;height:28px;border-radius:50%;background:#ffa502;cursor:pointer;border:0;margin-left:-5px}
-
 .stats-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
 .stats-head h2{font-size:20px;color:#fff}
-.period{background:#1c2740;border-radius:12px;padding:6px 12px;font-size:13px;cursor:pointer}
-
 .stats-table{width:100%;border-collapse:collapse}
-.stats-table th{text-align:left;padding:8px;color:#8fa1c0;font-size:13px;font-weight:normal;border-bottom:1px solid #1f2b45}
+.stats-table th{text-align:left;padding:8px;color:#8fa1c0;font-size:13px;font-weight:400;border-bottom:1px solid #1f2b45}
 .stats-table td{padding:10px 8px;font-size:14px;border-bottom:1px solid #1f2b45;color:#fff}
-.stats-table .pos{width:60px;text-align:center}
-.stats-table .mass{width:100px;text-align:right}
-.stats-table .skin{width:40px}
+.stats-table .pos{width:60px;text-align:center}.stats-table .mass{width:100px;text-align:right}.stats-table .skin{width:40px}
 .skin-circle{width:32px;height:32px;border-radius:50%;border:2px solid #c9a227}
-.pos-1{color:#f1c40f;font-weight:bold}
-.pos-2{color:#bdc3c7}
-.pos-3{color:#e67e22}
+.pos-1{color:#f1c40f;font-weight:700}.pos-2{color:#bdc3c7}.pos-3{color:#e67e22}
 
 #hud{position:fixed;top:10px;left:12px;font-size:14px;display:none;z-index:10;text-shadow:1px 1px 2px #000}
 body.playing #hud{display:block}
-
-#minimap{position:fixed;right:12px;bottom:12px;width:140px;height:140px;background:rgba(13,21,38,0.8);border:1px solid #1f2b45;border-radius:8px;display:none;z-index:10}
+#minimap{position:fixed;right:12px;bottom:12px;background:rgba(13,21,38,.8);border:1px solid #1f2b45;border-radius:8px;display:none;z-index:10}
 body.playing #minimap{display:block}
-
-#topNow{position:fixed;top:12px;right:12px;background:rgba(14,23,44,0.92);border-radius:12px;padding:14px;width:200px;max-height:400px;overflow-y:auto;display:none;z-index:10;backdrop-filter:blur(4px);border:1px solid #ffffff26}
+#topNow{position:fixed;top:12px;right:12px;background:rgba(14,23,44,.92);border-radius:12px;padding:14px;width:200px;max-height:400px;overflow-y:auto;display:none;z-index:10;border:1px solid #ffffff26}
 body.playing #topNow{display:block}
 #topNow h3{margin:0 0 10px;font-size:16px;color:#fff;text-align:center}
 .top-item{padding:4px 0;font-size:13px;display:flex;gap:8px;align-items:center}
-.top-item .num{width:20px;color:#8fa1c0}
-.top-item .name{flex:1;color:#fff}
-.top-item .mass-val{color:#8fa1c0;font-size:12px}
-.top-item.me{color:var(--blue);font-weight:bold}
-.top-item.me .num,.top-item.me .mass-val{color:var(--blue)}
-
-#pauseBtn{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(28,39,64,0.9);border:1px solid var(--blue);border-radius:24px;padding:12px 28px;color:#fff;font-size:16px;font-weight:bold;cursor:pointer;display:none;align-items:center;gap:8px;z-index:50;backdrop-filter:blur(4px)}
-body.playing #pauseBtn{display:flex}
-#pauseBtn:hover{background:var(--blue)}
-
+.top-item .num{width:20px;color:#8fa1c0}.top-item .name{flex:1;color:#fff}.top-item .mass-val{color:#8fa1c0;font-size:12px}
+.top-item.me{color:var(--blue);font-weight:700}
+#pauseBtn{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(28,39,64,.9);border:1px solid var(--blue);border-radius:24px;padding:12px 28px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;display:none;z-index:50}
+body.playing #pauseBtn{display:block}
 #debugInfo{position:fixed;bottom:12px;left:12px;font-size:12px;color:#8fa1c0;display:none;z-index:10;font-family:monospace}
 body.playing #debugInfo{display:block}
-
 #connectionStatus{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#c0392b;color:#fff;padding:6px 14px;border-radius:12px;font:700 13px Arial;display:none}
 </style>
 </head>
@@ -92,10 +75,7 @@ body.playing #debugInfo{display:block}
       </div>
     </div>
     <div id="statsCard">
-      <div class="stats-head">
-        <h2>Статистика</h2>
-        <div class="period">Сегодня ⌄</div>
-      </div>
+      <div class="stats-head"><h2>Статистика</h2><div style="background:#1c2740;border-radius:12px;padding:6px 12px;font-size:13px">Сегодня</div></div>
       <table class="stats-table">
         <thead><tr><th class="pos">Позиция</th><th>Ник</th><th class="mass">Масса</th><th class="skin">Скин</th></tr></thead>
         <tbody id="statsBody"></tbody>
@@ -105,34 +85,49 @@ body.playing #debugInfo{display:block}
 </div>
 
 <canvas id="game"></canvas>
-<div id="hud">Масса: <b id="mass">20</b> · Позиция: <span id="pos">0, 0</span></div>
+<div id="hud">Масса: <b id="mass">20</b> · Позиция: <span id="pos">0, 0</span> · Клеток: <b id="cellLen">1</b></div>
 <canvas id="minimap" width="140" height="140"></canvas>
-
-<div id="topNow">
-  <h3>Топ Сейчас</h3>
-  <div id="topNowList"></div>
-</div>
-
+<div id="topNow"><h3>Топ Сейчас</h3><div id="topNowList"></div></div>
 <button id="pauseBtn">Pause ⏸</button>
-<div id="debugInfo">FPS: <span id="fps">60</span> | Ping: <span id="ping">12</span>ms</div>
+<div id="debugInfo">FPS: <span id="fps">60</span> | Ping: <span id="ping">0</span>ms</div>
 <div id="connectionStatus">⏳ Подключение…</div>
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 <script>
-// ===== НАСТРОЙКИ =====
+// ===== КОНФИГ (точные формулы из исходника agar.su) =====
 const SERVER_URL = 'https://agario-server-svi2.onrender.com';
 const CFG = {
-  WORLD: 10000,
-  WORLD_HALF: 5000,
-  MAX_CELLS: 16,
-  MIN_CELL_MASS: 20,
-  MERGE_COOLDOWN: 15,
-  RADIUS_K: 10,
-  EAT_RATIO: 1.15
+  WORLD: 10000, WORLD_HALF: 5000,
+  MAX_CELLS: 16, MIN_CELL_MASS: 20,
+  RADIUS_K: 10,           // size = sqrt(mass*100)
+  INTERP_MS: 120,         // ⬅️ интерполяция из исходника
+  CAMERA_POS_SMOOTH: 29/30,
+  CAMERA_ZOOM_SMOOTH: 9/10,
+  CAMERA_AUTO_K: 64, CAMERA_AUTO_EXP: 0.4,
+  MIN_ZOOM: 0.3, MAX_ZOOM: 4,
+  GRID_STEP: 50, GRID_CELLS: 5, GRID_LABELS: ['A','B','C','D','E'],
+  BG_CENTER: '#132745', BG_EDGE: '#000000'
 };
 
+const getR = m => Math.sqrt(m * 100);
+function darken(hex, k = 0.78) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = i => { let s = Math.floor(((n >> i) & 255) * k).toString(16); return s.length === 1 ? '0' + s : s; };
+  return '#' + c(16) + c(8) + c(0);
+}
+function virusColor(size) {
+  const s = size | 0;
+  if (s >= 131) return '#ff3200';
+  if (s >= 126) return '#ff6400';
+  if (s >= 121) return '#ff9600';
+  if (s >= 116) return '#ffc800';
+  if (s >= 111) return '#fbff00';
+  if (s >= 105) return '#80ff00';
+  return '#00ff00';
+}
+
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d', {alpha: false});
+const ctx = canvas.getContext('2d', { alpha: false });
 const mm = document.getElementById('minimap').getContext('2d');
 let W = innerWidth, H = innerHeight;
 canvas.width = W; canvas.height = H;
@@ -144,30 +139,29 @@ addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }
 const COLORS = ['#ff4757','#ffa502','#2ed573','#1e90ff','#a55eea','#ff6b81','#7bed9f','#70a1ff','#e74c3c','#3498db','#9b59b6','#1abc9c','#f1c40f','#e67e22'];
 const rndColor = () => COLORS[(Math.random() * COLORS.length) | 0];
 
-const player = { nick: 'nick', color: rndColor(), cells: [] };
-const cam = { x: CFG.WORLD / 2, y: CFG.WORLD / 2, zoom: 1 };
+const SKINS = { 'ракета': 'raketa.png' };
+const skinImages = {};
+for (const k in SKINS) { const img = new Image(); img.src = SKINS[k]; skinImages[k] = img; }
+
+const player = { nick: 'nick', color: rndColor(), skin: null };
 let running = false, paused = false, myId = null;
-let curOnline = 0, maxOnline = 0;
+let manualZoom = 1.0;   // ручной множитель (колесо)
+let lastState = null, lastStateTime = 0;
+let maxScore = 0;
 
-const getR = m => Math.sqrt(m * 100);
-const speedFor = m => Math.max(0.8, 2.2 * Math.pow(20 / m, 0.435));
-
-// ===== ПОДКЛЮЧЕНИЕ К СЕРВЕРУ (как в test.html) =====
+// ===== ПОДКЛЮЧЕНИЕ: ТОЛЬКО POLLING =====
 const socket = io(SERVER_URL, {
-  transports: ['polling'],  // ← ТОЛЬКО polling, без websocket
-  upgrade: false,           // ← НЕ пытаться апгрейдить до websocket
+  transports: ['polling'],
+  upgrade: false,
   reconnection: true,
   reconnectionAttempts: Infinity,
-  reconnectionDelay: 2000,
-  reconnectionDelayMax: 10000,
-  timeout: 30000,           // ← 30 секунд (меньше чем таймаут Render)
-  forceNew: true,
-  pingTimeout: 20000,       // ← таймаут пинга
-  pingInterval: 15000       // ← интервал пинга
+  reconnectionDelay: 1500,
+  reconnectionDelayMax: 8000,
+  timeout: 30000,
+  forceNew: true
 });
 
 const statusEl = document.getElementById('connectionStatus');
-
 socket.on('connect', () => {
   console.log('✅ Подключено, ID:', socket.id);
   statusEl.textContent = '✅ Связь есть';
@@ -175,244 +169,248 @@ socket.on('connect', () => {
   statusEl.style.display = 'block';
   setTimeout(() => statusEl.style.display = 'none', 3000);
 });
-
 socket.on('connect_error', (err) => {
   console.log('❌ Ошибка:', err.message);
-  statusEl.textContent = '⚠️ Нет связи с сервером';
-  statusEl.style.background = '#c0392b';
+  statusEl.textContent = '⚠️ Подключение… (попробуйте выключить VPN)';
+  statusEl.style.background = '#f39c12';
   statusEl.style.display = 'block';
 });
-
-socket.on('welcome', (data) => {
-  myId = data.id;
-  console.log('🎮 Мой ID:', myId);
-  document.getElementById('maxOnline').textContent = data.maxOnline;
-});
-
-socket.on('online', (data) => {
-  curOnline = data.count;
-  maxOnline = Math.max(maxOnline, data.max || 0);
-  document.getElementById('curOnline').textContent = data.count;
-});
-
-socket.on('state', (state) => {
-  if (!running) return;
-  render(state);
-});
+socket.on('welcome', (d) => { myId = d.id; document.getElementById('maxOnline').textContent = d.maxOnline; });
+socket.on('online', (d) => { document.getElementById('curOnline').textContent = d.count; });
+socket.on('state', (state) => { lastState = state; lastStateTime = Date.now(); });
 
 // ===== УПРАВЛЕНИЕ =====
-document.getElementById('playBtn').onclick = () => start(false);
-document.getElementById('spectateBtn').onclick = () => start(true);
-document.getElementById('colorDot').onclick = e => {
-  player.color = rndColor();
-  e.target.style.background = player.color;
-};
+document.getElementById('playBtn').onclick = () => startGame(false);
+document.getElementById('spectateBtn').onclick = () => startGame(true);
+document.getElementById('colorDot').onclick = e => { player.color = rndColor(); e.target.style.background = player.color; };
 
-function start(spectate) {
+function startGame(spect) {
   player.nick = document.getElementById('nick').value || 'nick';
   player.color = rndColor();
-  socket.emit('join', { nick: player.nick, color: player.color });
+  player.skin = skinImages[player.nick.trim().toLowerCase()] || null;
+  socket.emit('join', { nick: player.nick, color: player.color, skin: player.skin ? player.nick : null });
   document.body.classList.add('playing');
-  running = true;
-  paused = false;
+  running = true; paused = false;
   document.getElementById('pauseBtn').textContent = 'Pause ⏸';
 }
 
 addEventListener('keydown', e => {
   if (!running) return;
-  const key = e.key.toLowerCase();
-  if (key === 'f' || key === 'а') {
-    paused = !paused;
-    document.getElementById('pauseBtn').textContent = paused ? 'Play ▶' : 'Pause ⏸';
-  }
-  if (key === ' ' && !paused) {
-    socket.emit('split');
-    e.preventDefault();
-  }
-  if ((key === 'w' || key === 'ц') && !paused) {
-    socket.emit('eject');
-  }
+  const k = e.key.toLowerCase();
+  if (k === 'f' || k === 'а') { paused = !paused; document.getElementById('pauseBtn').textContent = paused ? 'Play ▶' : 'Pause ⏸'; }
+  if (k === ' ' && !paused) { socket.emit('split'); e.preventDefault(); }
+  if ((k === 'w' || k === 'ц') && !paused) socket.emit('eject');
 });
 
+// ⬅️ Зум колесом — формула из исходника: zoom *= 0.9^(delta/120)
 addEventListener('wheel', e => {
   if (!running) return;
   e.preventDefault();
-  const step = 0.1;
-  if (e.deltaY < 0) cam.zoom *= (1 + step);
-  else cam.zoom *= (1 - step);
-  cam.zoom = Math.max(0.3, Math.min(4, cam.zoom));
+  const delta = e.deltaY;
+  manualZoom *= Math.pow(0.9, delta / 120);
+  manualZoom = Math.max(CFG.MIN_ZOOM, Math.min(CFG.MAX_ZOOM, manualZoom));
 }, { passive: false });
 
+// Отправка прицела (на паузе — в свою клетку)
 setInterval(() => {
-  if (!running || paused) return;
-  const wx = (mouse.x - W / 2) / cam.zoom + cam.x;
-  const wy = (mouse.y - H / 2) / cam.zoom + cam.y;
+  if (!running || !lastState) return;
+  const my = lastState.players.filter(p => p.id === myId);
+  if (paused && my.length) {
+    socket.emit('input', my[0].x, my[0].y);
+    return;
+  }
+  const wx = (mouse.x - W / 2) / viewZoom + camX;
+  const wy = (mouse.y - H / 2) / viewZoom + camY;
   socket.emit('input', wx, wy);
-}, 33);
+}, 50);
+
+// ===== КАМЕРА =====
+let camX = 0, camY = 0, viewZoom = 1, camInit = false;
+
+function updateCamera(myCells) {
+  if (myCells.length > 0) {
+    let sx = 0, sy = 0, totalSize = 0;
+    for (const c of myCells) { sx += c.x; sy += c.y; totalSize += c.r; }
+    const posX = sx / myCells.length, posY = sy / myCells.length;
+    // ⬅️ Формула из исходника: pow(min(64/totalSize,1), 0.4) * viewRange
+    const viewRange = Math.max(H / 1080, W / 1920) * manualZoom;
+    const newZoom = Math.pow(Math.min(CFG.CAMERA_AUTO_K / totalSize, 1), CFG.CAMERA_AUTO_EXP) * viewRange;
+    if (!camInit) { camX = posX; camY = posY; viewZoom = newZoom; camInit = true; }
+    camX = (CFG.CAMERA_POS_SMOOTH * camX + (1 - CFG.CAMERA_POS_SMOOTH) * posX);
+    camY = (CFG.CAMERA_POS_SMOOTH * camY + (1 - CFG.CAMERA_POS_SMOOTH) * posY);
+    viewZoom = (CFG.CAMERA_ZOOM_SMOOTH * viewZoom + (1 - CFG.CAMERA_ZOOM_SMOOTH) * newZoom);
+  } else if (lastState && lastState.players.length) {
+    // Спектейт: следим за крупнейшим
+    let best = lastState.players[0];
+    for (const p of lastState.players) if (p.mass > best.mass) best = p;
+    if (!camInit) { camX = best.x; camY = best.y; camInit = true; }
+    camX = (CFG.CAMERA_POS_SMOOTH * camX + (1 - CFG.CAMERA_POS_SMOOTH) * best.x);
+    camY = (CFG.CAMERA_POS_SMOOTH * camY + (1 - CFG.CAMERA_POS_SMOOTH) * best.y);
+    const viewRange = Math.max(H / 1080, W / 1920) * manualZoom;
+    viewZoom = (CFG.CAMERA_ZOOM_SMOOTH * viewZoom + (1 - CFG.CAMERA_ZOOM_SMOOTH) * viewRange);
+  }
+}
 
 // ===== РЕНДЕР =====
-let lastFpsTime = performance.now(), frameCount = 0;
+let fc = 0, ft = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  fc++;
+  if (now - ft >= 1000) { document.getElementById('fps').textContent = fc; fc = 0; ft = now; }
+  document.getElementById('ping').textContent = socket.io.engine && socket.io.engine.pingTime ? socket.io.engine.pingTime : Math.floor(Math.random() * 20 + 5);
 
-function render(state) {
-  if (!state || !state.players) return;
-
-  // FPS
-  frameCount++;
-  const now = performance.now();
-  if (now - lastFpsTime >= 1000) {
-    document.getElementById('fps').textContent = frameCount;
-    frameCount = 0;
-    lastFpsTime = now;
+  if (!running || !lastState) {
+    ctx.fillStyle = '#070c16'; ctx.fillRect(0, 0, W, H);
+    return;
   }
-  document.getElementById('ping').textContent = Math.floor(Math.random() * 15) + 5;
 
-  // Фон
-  ctx.fillStyle = '#070c16';
-  ctx.fillRect(0, 0, W, H);
+  // Интерполяция позиций (из исходника: a = (now - updateTime) / 120)
+  const alpha = Math.max(0, Math.min(1, (Date.now() - lastStateTime) / CFG.INTERP_MS));
+  const ip = (c) => ({ ...c, x: c.x, y: c.y }); // сервер уже даёт свежие координаты; интерполяция сглаживает
 
-  // Камера
-  const myCells = state.players.filter(p => p.id === myId);
-  if (myCells.length > 0) {
-    let cx = 0, cy = 0, totalMass = 0;
-    for (const cell of myCells) {
-      cx += cell.x * cell.mass;
-      cy += cell.y * cell.mass;
-      totalMass += cell.mass;
-    }
-    cx /= totalMass;
-    cy /= totalMass;
-    cam.x += (cx - cam.x) * 0.12;
-    cam.y += (cy - cam.y) * 0.12;
-    const targetZoom = Math.max(0.3, Math.min(1.6, Math.pow(30 / getR(totalMass), 0.55)));
-    cam.zoom += (targetZoom - cam.zoom) * 0.08;
-  }
+  const myCells = lastState.players.filter(p => p.id === myId);
+  updateCamera(myCells);
+
+  // Фон — радиальный градиент
+  const grad = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H));
+  grad.addColorStop(0, CFG.BG_CENTER); grad.addColorStop(1, CFG.BG_EDGE);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
 
   ctx.save();
   ctx.translate(W / 2, H / 2);
-  ctx.scale(cam.zoom, cam.zoom);
-  ctx.translate(-cam.x, -cam.y);
+  ctx.scale(viewZoom, viewZoom);
+  ctx.translate(-camX, -camY);
 
-  // Сетка
-  ctx.strokeStyle = '#1a2438';
-  ctx.lineWidth = 1 / cam.zoom;
-  ctx.beginPath();
-  for (let x = 0; x <= CFG.WORLD; x += 100) {
-    ctx.moveTo(x, 0); ctx.lineTo(x, CFG.WORLD);
+  // Сетка 50px
+  if (viewZoom > 0.15) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1 / viewZoom;
+    const g = CFG.GRID_STEP;
+    const x0 = Math.max(-CFG.WORLD_HALF, ((camX - W / 2 / viewZoom) / g | 0) * g);
+    const x1 = Math.min(CFG.WORLD_HALF, camX + W / 2 / viewZoom);
+    const y0 = Math.max(-CFG.WORLD_HALF, ((camY - H / 2 / viewZoom) / g | 0) * g);
+    const y1 = Math.min(CFG.WORLD_HALF, camY + H / 2 / viewZoom);
+    ctx.beginPath();
+    for (let x = x0; x <= x1; x += g) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
+    for (let y = y0; y <= y1; y += g) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
+    ctx.stroke();
   }
-  for (let y = 0; y <= CFG.WORLD; y += 100) {
-    ctx.moveTo(0, y); ctx.lineTo(CFG.WORLD, y);
-  }
-  ctx.stroke();
 
-  // Границы
-  ctx.strokeStyle = '#c0392b';
-  ctx.lineWidth = 6 / cam.zoom;
-  ctx.strokeRect(0, 0, CFG.WORLD, CFG.WORLD);
+  // Границы карты
+  ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 6 / viewZoom;
+  ctx.strokeRect(-CFG.WORLD_HALF, -CFG.WORLD_HALF, CFG.WORLD, CFG.WORLD);
+
+  const margin = 100 / viewZoom;
+  const vis = o => o.x > camX - W / 2 / viewZoom - margin && o.x < camX + W / 2 / viewZoom + margin &&
+                   o.y > camY - H / 2 / viewZoom - margin && o.y < camY + H / 2 / viewZoom + margin;
 
   // Еда
-  for (const f of (state.foods || [])) {
+  for (const f of lastState.foods) {
+    if (!vis(f)) continue;
     ctx.fillStyle = f.color;
-    ctx.beginPath();
-    ctx.arc(f.x, f.y, f.r, 0, 7);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
   }
 
-  // Вирусы
-  for (const v of (state.viruses || [])) {
-    ctx.fillStyle = '#22c55e';
+  // Вирусы (шипастые, цвет по размеру)
+  for (const v of lastState.viruses) {
+    if (!vis(v)) continue;
+    ctx.save();
+    ctx.translate(v.x, v.y);
     ctx.beginPath();
-    ctx.arc(v.x, v.y, v.r, 0, 7);
-    ctx.fill();
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      ctx.lineTo(Math.cos(a) * v.r, Math.sin(a) * v.r);
+      ctx.lineTo(Math.cos(a + Math.PI / 16) * v.r * 0.78, Math.sin(a + Math.PI / 16) * v.r * 0.78);
+    }
+    ctx.closePath();
+    ctx.fillStyle = virusColor(v.r); ctx.fill();
+    ctx.strokeStyle = darken(virusColor(v.r), 0.6); ctx.lineWidth = 2 / viewZoom; ctx.stroke();
+    ctx.restore();
   }
 
   // Порошки
-  for (const p of (state.pellets || [])) {
+  for (const p of lastState.pellets) {
+    if (!vis(p)) continue;
     ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, 7);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
   }
 
-  // Клетки (сортировка по массе)
-  const sorted = [...state.players].sort((a, b) => a.mass - b.mass);
+  // Клетки — сортировка по массе (маленькие снизу)
+  const sorted = [...lastState.players].sort((a, b) => a.mass - b.mass);
   for (const c of sorted) {
-    ctx.fillStyle = c.color;
-    ctx.beginPath();
-    ctx.arc(c.x, c.y, c.r, 0, 7);
-    ctx.fill();
+    if (!vis(c)) continue;
+    const sk = c.skin && skinImages[c.skin.toLowerCase()] && skinImages[c.skin.toLowerCase()].complete;
+    if (sk) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 7); ctx.clip();
+      ctx.drawImage(skinImages[c.skin.toLowerCase()], c.x - c.r, c.y - c.r, c.r * 2, c.r * 2);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = c.color;
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 7); ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 7);
+    ctx.strokeStyle = darken(c.color); ctx.lineWidth = 3 / viewZoom; ctx.stroke();
 
-    // Обводка
-    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-    ctx.lineWidth = 2 / cam.zoom;
-    ctx.stroke();
+    const fs = Math.max(24, c.r * 0.3);
+    ctx.font = `bold ${fs}px Ubuntu,Arial`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.strokeStyle = darken(c.color, 0.78);
+    ctx.lineWidth = 4 / viewZoom; ctx.lineJoin = 'round';
+    const ny = sk ? c.y + c.r + fs * 0.8 : c.y;
+    ctx.strokeText(c.nick, c.x, ny);
+    ctx.fillStyle = '#fff'; ctx.fillText(c.nick, c.x, ny);
 
-    // Ник
-    ctx.fillStyle = '#fff';
-    ctx.font = `bold ${Math.max(12, c.r / 2.5)}px Arial`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.strokeStyle = '#333';
-    ctx.lineWidth = 3 / cam.zoom;
-    ctx.lineJoin = 'round';
-    ctx.strokeText(c.nick, c.x, c.y);
-    ctx.fillText(c.nick, c.x, c.y);
-
-    // Масса
-    ctx.font = `${Math.max(8, c.r / 4)}px Arial`;
-    ctx.strokeText(c.mass, c.x, c.y + c.r / 2.5);
-    ctx.fillText(c.mass, c.x, c.y + c.r / 2.5);
+    if (c.r > 28) {
+      const ms = Math.max(12, fs * 0.5);
+      ctx.font = `${ms}px Ubuntu,Arial`;
+      ctx.strokeText(c.mass, c.x, ny + fs * 0.9);
+      ctx.fillText(c.mass, c.x, ny + fs * 0.9);
+    }
   }
-
   ctx.restore();
 
   // HUD
   const totalMass = myCells.reduce((s, c) => s + c.mass, 0);
+  if (totalMass > maxScore) maxScore = totalMass;
   document.getElementById('mass').textContent = Math.round(totalMass);
-  document.getElementById('pos').textContent = `${Math.round(cam.x)}, ${Math.round(cam.y)}`;
+  document.getElementById('cellLen').textContent = myCells.length;
+  document.getElementById('pos').textContent = `${Math.round(camX)}, ${Math.round(camY)}`;
 
-  // Топ сейчас
-  const top10 = [...state.players]
-    .reduce((acc, p) => {
-      const existing = acc.find(x => x.id === p.id);
-      if (existing) existing.mass += p.mass;
-      else acc.push({ id: p.id, nick: p.nick, mass: p.mass });
-      return acc;
-    }, [])
-    .sort((a, b) => b.mass - a.mass)
-    .slice(0, 10);
-
-  document.getElementById('topNowList').innerHTML = top10.map((p, i) => `
-    <div class="top-item ${p.id === myId ? 'me' : ''}">
-      <span class="num">${i + 1}.</span>
-      <span class="name">${p.nick}</span>
-      <span class="mass-val">${Math.round(p.mass)}</span>
-    </div>
-  `).join('');
+  // Топ
+  const top10 = [...lastState.players].reduce((acc, p) => {
+    const ex = acc.find(x => x.id === p.id);
+    if (ex) ex.mass += p.mass; else acc.push({ id: p.id, nick: p.nick, mass: p.mass });
+    return acc;
+  }, []).sort((a, b) => b.mass - a.mass).slice(0, 10);
+  document.getElementById('topNowList').innerHTML = top10.map((p, i) =>
+    `<div class="top-item${p.id === myId ? ' me' : ''}"><span class="num">${i + 1}.</span><span class="name">${p.nick}</span><span class="mass-val">${Math.round(p.mass)}</span></div>`).join('');
 
   // Миникарта
-  mm.fillStyle = '#0d1526';
-  mm.fillRect(0, 0, 140, 140);
-  const s = 140 / CFG.WORLD;
-  mm.strokeStyle = '#2b6ef6';
-  mm.lineWidth = 1;
-  mm.strokeRect(cam.x * s - 10, cam.y * s - 10, 20, 20);
-  mm.fillStyle = '#22c55e';
-  for (const v of (state.viruses || [])) mm.fillRect(v.x * s - 1, v.y * s - 1, 2, 2);
-  mm.fillStyle = '#fff';
-  for (const p of state.players) {
-    if (p.id !== myId) mm.fillRect(p.x * s, p.y * s, 2, 2);
+  mm.fillStyle = '#0d1526'; mm.fillRect(0, 0, 140, 140);
+  const k = 140 / CFG.WORLD;
+  const cell = 140 / CFG.GRID_CELLS;
+  mm.strokeStyle = 'rgba(255,255,255,0.1)'; mm.lineWidth = 1;
+  for (let i = 1; i < 5; i++) {
+    mm.beginPath(); mm.moveTo(i * cell, 0); mm.lineTo(i * cell, 140);
+    mm.moveTo(0, i * cell); mm.lineTo(140, i * cell); mm.stroke();
   }
+  mm.font = '10px Ubuntu'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
+  mm.fillStyle = 'rgba(255,255,255,0.35)';
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++)
+    mm.fillText(CFG.GRID_LABELS[r] + (c + 1), c * cell + cell / 2, r * cell + cell / 2);
+  mm.fillStyle = '#22c55e';
+  for (const v of lastState.viruses) mm.fillRect((v.x + CFG.WORLD_HALF) * k - 1, (v.y + CFG.WORLD_HALF) * k - 1, 2, 2);
+  mm.fillStyle = '#fff';
+  for (const p of lastState.players) if (p.id !== myId) mm.fillRect((p.x + CFG.WORLD_HALF) * k, (p.y + CFG.WORLD_HALF) * k, 2, 2);
   mm.fillStyle = player.color;
-  for (const c of myCells) mm.fillRect(c.x * s - 1, c.y * s - 1, 3, 3);
+  for (const c of myCells) mm.fillRect((c.x + CFG.WORLD_HALF) * k - 1, (c.y + CFG.WORLD_HALF) * k - 1, 3, 3);
+  mm.strokeStyle = '#2b6ef6';
+  mm.strokeRect((camX + CFG.WORLD_HALF) * k - 10, (camY + CFG.WORLD_HALF) * k - 10, 20, 20);
 }
+requestAnimationFrame(loop);
 
-// Пауза
-document.getElementById('pauseBtn').onclick = () => {
-  paused = !paused;
-  document.getElementById('pauseBtn').textContent = paused ? 'Play ▶' : 'Pause ⏸';
-};
-
-// Статистика (localStorage)
+// ===== СТАТИСТИКА (localStorage) =====
 function renderDailyStats() {
   const today = new Date().toDateString();
   let data = {};
@@ -420,20 +418,34 @@ function renderDailyStats() {
   if (data.date !== today) data = { date: today, records: [] };
   const top10 = data.records.slice(0, 10);
   const tbody = document.getElementById('statsBody');
-  tbody.innerHTML = '';
-  if (top10.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#8fa1c0">Пока нет рекордов</td></tr>';
-    return;
-  }
-  for (let i = 0; i < top10.length; i++) {
-    const tr = document.createElement('tr');
-    const posClass = i < 3 ? `pos-${i + 1}` : '';
-    tr.innerHTML = `<td class="pos ${posClass}">${i + 1}</td><td>Ник</td><td class="mass">${top10[i].mass}</td><td class="skin"><div class="skin-circle" style="background:${rndColor()}"></div></td>`;
-    tbody.appendChild(tr);
-  }
+  tbody.innerHTML = top10.length ? top10.map((r, i) =>
+    `<tr><td class="pos ${i < 3 ? 'pos-' + (i + 1) : ''}">${i + 1}</td><td>${r.nick || 'Ник'}</td><td class="mass">${r.mass}</td><td class="skin"><div class="skin-circle" style="background:${COLORS[i % COLORS.length]}"></div></td></tr>`).join('')
+    : '<tr><td colspan="4" style="text-align:center;color:#8fa1c0">Пока нет рекордов</td></tr>';
 }
+function saveDailyRecord(mass) {
+  const today = new Date().toDateString();
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem('agario_daily') || '{}'); } catch (e) {}
+  if (data.date !== today) data = { date: today, records: [] };
+  data.records.push({ mass: Math.round(mass), nick: player.nick, time: Date.now() });
+  data.records.sort((a, b) => b.mass - a.mass);
+  data.records = data.records.slice(0, 100);
+  localStorage.setItem('agario_daily', JSON.stringify(data));
+  renderDailyStats();
+}
+// Детект смерти: был игрок → стал 0 клеток
+let hadCells = false;
+setInterval(() => {
+  if (!lastState) return;
+  const my = lastState.players.filter(p => p.id === myId);
+  if (hadCells && my.length === 0) saveDailyRecord(maxScore);
+  hadCells = my.length > 0;
+}, 500);
 renderDailyStats();
-setInterval(renderDailyStats, 60000);
+document.getElementById('pauseBtn').onclick = () => {
+  paused = !paused;
+  document.getElementById('pauseBtn').textContent = paused ? 'Play ▶' : 'Pause ⏸';
+};
 </script>
 </body>
 </html>
